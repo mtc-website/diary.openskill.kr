@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- ======= Open Skill Diary theme adapter (injected) ======= -->
+<style id="osd-theme-adapter">
+  /* Reserve space for the floating bar — adapter does NOT touch the simulator's
+     own max-width / centering. If the simulator has .container { max-width: ...;
+     margin: 0 auto } it stays centered; if it has none, it stays full-width. */
+  body { padding-top: 56px !important; }
+
+  /* Allow page to grow naturally — many simulators set
+     html, body { height:100%; overflow:hidden } to lock viewport. The adapter
+     overrides this so floating bar is reachable via scroll. */
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    overflow-y: auto !important;
+  }
+
+  /* Bidirectional inversion: applied only when the source tone differs from
+     the selected blog theme. If they match, the original colors are kept
+     untouched. The wrapper isolates the filter from the floating bar. */
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] body { background: #f7f8fb !important; }
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] body { background: #0c1220 !important; }
+
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper {
+    filter: invert(0.92) hue-rotate(180deg);
+    min-height: 100vh;
+  }
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper img,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper video,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper canvas,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper img,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper video,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper canvas {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  /* Floating top bar — fixed, very high z-index, sits above wrapper */
+  #osd-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 16px;
+    background: rgba(15, 22, 36, 0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #e8eef9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard",
+                 "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  html[data-osd-theme="light"] #osd-bar {
+    background: rgba(255,255,255,0.92);
+    border-bottom: 1px solid #e3e8ef;
+    color: #1a2332;
+    box-shadow: 0 1px 3px rgba(20,30,50,0.06), 0 4px 16px rgba(20,30,50,0.04);
+  }
+  #osd-bar a, #osd-bar button {
+    color: inherit; background: transparent; border: 1px solid currentColor;
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+    opacity: 0.85; transition: opacity .15s, transform .15s;
+    font-family: inherit;
+  }
+  #osd-bar a:hover, #osd-bar button:hover { opacity: 1; transform: translateY(-1px); }
+  #osd-bar .osd-bar__title { font-weight: 700; letter-spacing: -0.2px; opacity: 0.9;
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #osd-bar .osd-bar__actions { display: flex; gap: 8px; flex-shrink: 0; }
+  #osd-bar .osd-bar__brand { font-weight: 700; font-size: 13px; opacity: 0.7; flex-shrink: 0; }
+  @media (max-width: 640px) {
+    #osd-bar { padding: 8px 10px; font-size: 12px; }
+    #osd-bar .osd-bar__title { display: none; }
+  }
+</style>
+<script>
+  (function(){
+    document.documentElement.setAttribute('data-osd-source-theme', 'light');
+    try {
+      var t = localStorage.getItem('blog-theme') || 'dark';
+      document.documentElement.setAttribute('data-osd-theme', t);
+    } catch(e){}
+  })();
+</script>
+<!-- ======= /theme adapter ======= -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="우리 앱 뒤에서 일어나는 일을 동네 빵집 비유로 풀어쓴 책">
+<title>파일 업로드 빵집 이야기</title>
+<style>
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Noto Sans KR", sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    line-height: 1.75;
+    padding: 28px 20px 60px;
+  }
+  .post-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    padding: 40px 48px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 24px rgba(0,0,0,0.04);
+  }
+  .post-meta {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .post-cat {
+    display: inline-block;
+    background: #ede9fe;
+    color: #6d28d9;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 10px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  h1 { font-size: 28px; font-weight: 800; color: #0f172a; margin-bottom: 20px; line-height: 1.35; }
+  h2 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+  h3 { font-size: 16px; font-weight: 700; color: #334155; margin: 24px 0 8px; }
+  h4 { font-size: 14px; font-weight: 700; color: #475569; margin: 18px 0 6px; }
+  p { margin: 12px 0; }
+  ul, ol { padding-left: 1.5em; margin: 10px 0; }
+  li { margin: 4px 0; }
+  blockquote {
+    border-left: 4px solid #a78bfa;
+    background: #f5f3ff;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 16px 0;
+    color: #4c1d95;
+    font-style: italic;
+  }
+  code {
+    background: #f1f5f9;
+    color: #7c3aed;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "Menlo", "Consolas", monospace;
+    font-size: 0.88em;
+  }
+  pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 18px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 16px 0;
+    line-height: 1.6;
+  }
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: 13px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+  }
+  td {
+    padding: 9px 14px;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  a { color: #2563eb; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: #0f172a; }
+  hr { border: none; border-top: 2px solid #e2e8f0; margin: 32px 0; }
+  .post-date { font-size: 13px; color: #94a3b8; }
+  @media (max-width: 640px) {
+    .post-wrap { padding: 24px 20px; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 17px; }
+  }
+
+</style>
+</head>
+<body>
+<!-- ======= OSD floating bar (injected) ======= -->
+<div id="osd-bar" role="navigation" aria-label="블로그 네비게이션">
+  <a href="../../index.html" class="osd-bar__brand" title="블로그 홈">◆ Diary</a>
+  <div class="osd-bar__title">파일 업로드 빵집 이야기</div>
+  <div class="osd-bar__actions">
+    <a href="../../index.html">← 목록</a>
+    <button type="button" id="osd-theme-toggle" aria-label="테마 전환">테마</button>
+  </div>
+</div>
+<!-- ======= /OSD floating bar ======= -->
+
+<script>
+  // Wrap body content so the light-mode filter applies only to wrapper, not to floating bar
+  (function(){
+    function wrap(){
+      var bar = document.getElementById('osd-bar');
+      var wrapper = document.createElement('div');
+      wrapper.id = 'osd-content-wrapper';
+      wrapper.style.cssText = 'transition: filter .25s;';
+      var nodes = Array.prototype.slice.call(document.body.childNodes);
+      nodes.forEach(function(n){ if (n === bar) return; wrapper.appendChild(n); });
+      document.body.appendChild(wrapper);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', wrap, { once: true });
+    } else { wrap(); }
+  })();
+</script>
+
+<script>
+  (function(){
+    var btn = document.getElementById('osd-theme-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      var cur = document.documentElement.getAttribute('data-osd-theme') || 'dark';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-osd-theme', next);
+      try { localStorage.setItem('blog-theme', next); } catch(e){}
+    });
+  })();
+</script>
+
+<div class="post-wrap">
+  <div class="post-meta">
+    <span class="post-cat">skill</span>
+    <span class="post-date">2026-05-18</span>
+  </div>
+<h1>파일 업로드 빵집 이야기</h1>
+<p><strong>우리 앱 뒤에서 일어나는 일을 동네 빵집 비유로 풀어쓴 책</strong>
+<em>(파일 업로드 흐름 시뮬레이터 동반 학습 자료 — 2026.05 개정판)</em></p>
+<p>이 책은 옆에 띄워놓은 시뮬레이터 <code>file_upload_simulator.html</code>과 함께 보도록 만들어졌습니다. 각 장의 번호는 시뮬레이터 상단의 탭 번호(①~⑥)와 정확히 대응됩니다. 시뮬레이터에서 "다음 단계" 버튼을 한 단계씩 눌러가며 책의 설명을 따라 읽으면 가장 잘 와닿습니다.</p>
+<hr />
+<h2 id="_1">차례</h2>
+<ul>
+<li><a href="#프롤로그">프롤로그: 사진 한 장 올리는 게 뭐가 그리 복잡해?</a></li>
+<li><a href="#1장-등장인물">1장. 우리 빵집의 등장인물 (시뮬레이터 노드 안내)</a></li>
+<li><a href="#2장-단순-업로드">2장. ① 단순 업로드 — Worker 없음</a></li>
+<li><a href="#3장-worker-직접-호출">3장. ② Worker 직접 호출 — Redis 없음</a></li>
+<li><a href="#4장-redis-큐-폴링">4장. ③ Worker + Redis 큐 (폴링)</a></li>
+<li><a href="#5장-sse">5장. ④ SSE 진행률 스트리밍</a></li>
+<li><a href="#6장-fcm">6장. ⑤ FCM 백그라운드 알림</a></li>
+<li><a href="#7장-메시징-큐-비교">7장. ⑥ 메시징 큐 비교</a></li>
+<li><a href="#8장-qa">8장. 자주 헷갈리는 것들 Q&amp;A</a></li>
+<li><a href="#9장-실전-가이드">9장. 실전 조합 가이드</a></li>
+<li><a href="#부록-a-용어-사전">부록 A. 용어 사전</a></li>
+<li><a href="#부록-b-시뮬레이터-사용법">부록 B. 시뮬레이터 사용법</a></li>
+<li><a href="#부록-c-시퀀스">부록 C. 한 페이지 시퀀스 다이어그램</a></li>
+</ul>
+<hr />
+<p><a id="프롤로그"></a></p>
+<h2 id="_2">프롤로그: 사진 한 장 올리는 게 뭐가 그리 복잡해?</h2>
+<p>휴대폰으로 사진 한 장을 인스타에 올리는 데 1초가 걸립니다. 별것 아닌 것 같지만, 그 1초 뒤에서는 휴대폰과 서버가 꽤 복잡한 대화를 주고받습니다. 영상이라면 더 복잡해집니다. 인코딩, 썸네일 생성, AI 분석 같은 무거운 작업이 따라붙기 때문입니다.</p>
+<p>이 책은 그 "뒤에서 일어나는 일"을 동네 빵집 비유로 풀어 설명합니다.</p>
+<p>비유는 단순합니다.</p>
+<table>
+<thead>
+<tr>
+<th>코드 세계</th>
+<th>빵집 세계</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flutter 앱 (휴대폰)</td>
+<td>손님</td>
+</tr>
+<tr>
+<td>Backend API 서버</td>
+<td>카운터 사장님 (여러 메뉴/주문창구를 가짐)</td>
+</tr>
+<tr>
+<td>DB 테이블</td>
+<td>사장님의 주문 장부</td>
+</tr>
+<tr>
+<td>R2 Storage</td>
+<td>빵 진열 창고 (재료·완성품 보관)</td>
+</tr>
+<tr>
+<td>Worker (인코딩/OCR/AI 서버)</td>
+<td>주방의 셰프</td>
+</tr>
+<tr>
+<td>Redis (메시징 큐)</td>
+<td>주방 벽에 걸린 주문판</td>
+</tr>
+<tr>
+<td>FCM (푸시 알림)</td>
+<td>진동벨</td>
+</tr>
+<tr>
+<td>폴링 (Polling)</td>
+<td>손님이 "다 됐어요?"를 반복해서 묻기</td>
+</tr>
+<tr>
+<td>SSE (Server-Sent Events)</td>
+<td>사장님이 손님 옆에서 진행 상황을 알려주기</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><a id="1장-등장인물"></a></p>
+<h2 id="1">1장. 우리 빵집의 등장인물 (시뮬레이터 노드 안내)</h2>
+<p>본격적으로 이야기를 시작하기 전에, 시뮬레이터 다이어그램에서 보이는 각 노드를 한 명씩 소개합니다.</p>
+<h3 id="app-flutter">손님 (App, Flutter) — 다이어그램 좌측 휴대폰</h3>
+<p>빵을 사러 온 사람. 휴대폰을 든 우리 앱 사용자입니다. 빵을 직접 만들지 않고, 사장님에게 부탁합니다. 시뮬레이터에서는 휴대폰 화면이 실시간으로 바뀌어서 사용자가 어떤 단계를 보고 있는지(업로드 중, 처리 중, 완료, 알림 등) 표현합니다.</p>
+<h3 id="backend-nginx-api">카운터 사장님 (Backend, nginx + API 서버) — 휴대폰 옆 큰 박스</h3>
+<p>손님을 응대하는 사람. 직접 빵을 굽지는 않습니다. 사장님의 일은 "주문 받기"이고, 직접 만들면 다른 손님을 못 받습니다.</p>
+<p>시뮬레이터의 Backend 박스 안에는 <strong>여러 API 엔드포인트(메뉴판)</strong> 가 나열돼 있습니다:</p>
+<pre class="codehilite"><code>POST /uploads/presign           ← 사진 보관 키 발급
+POST /uploads/{id}/complete     ← 업로드 완료 신고
+GET  /uploads/{id}/status       ← 상태 조회
+GET  /uploads/{id}/events (SSE) ← 실시간 진행률 구독
+POST /internal/jobs/done        ← 셰프가 완료 보고
+</code></pre>
+
+<p>각각의 API는 "사장님이 응대하는 주문 창구" 같은 것입니다.</p>
+<h3 id="db-uploads-backend">사장님의 장부 (DB · uploads 테이블) — Backend 바로 아래</h3>
+<p>사장님이 모든 주문 정보를 적어두는 곳. 시뮬레이터에서는 <strong>실제 테이블 형식</strong>으로 표시됩니다:</p>
+<pre class="codehilite"><code>┌────┬──────────────┬──────────┬──────────────────┐
+│ id │ filename     │ status   │ result           │
+├────┼──────────────┼──────────┼──────────────────┤
+│ 1  │ video.mp4    │ DONE     │ hls/abc          │
+└────┴──────────────┴──────────┴──────────────────┘
+updated: 7.2s
+</code></pre>
+
+<p>손님이 "다 됐어요?"라고 물으면 사장님은 <strong>이 장부의 status 칸을 보고</strong> 답합니다. 다이어그램에서 DB가 보라색으로 깜빡이면 "장부에 기록"(write), 초록색으로 깜빡이면 "장부 조회"(read)입니다.</p>
+<blockquote>
+<p>시뮬레이터 핵심 포인트: 손님이 폴링(반복 요청)할 때마다 Backend ↔ DB 사이로 작은 회색 화살표가 두 번씩 그어집니다. 사장님이 매번 장부를 펴서 확인한 뒤 손님에게 답하는 모습입니다.</p>
+</blockquote>
+<h3 id="r2-storage">빵 진열 창고 (R2 Storage) — 다이어그램 우측</h3>
+<p>빵을 보관하는 곳. 사장님이 직접 들고 다니지 않고 손님이 직접 진열대에 두거나 가져갈 수 있습니다(presigned URL). 셰프도 여기서 재료를 꺼내고 완성품을 둡니다.</p>
+<p>시뮬레이터의 R2 박스는 두 구역으로 나뉘어 있습니다:</p>
+<pre class="codehilite"><code>/originals              ← 손님이 직접 올린 원본
+  • video.mp4 (120MB)
+
+/results                ← 셰프가 만든 결과물
+  • hls/abc/index.m3u8
+  • hls/abc/seg1.ts
+  • hls/abc/seg2.ts
+</code></pre>
+
+<p>시나리오가 진행되며 파일이 <strong>실시간으로 추가</strong>됩니다. App이 업로드하면 <code>/originals</code>에 원본이, Worker가 처리를 마치면 <code>/results</code>에 결과물이 차례로 채워집니다.</p>
+<h3 id="worker-ocrai-backend">셰프 (Worker, 인코딩/OCR/AI 서버) — Backend 옆 큰 박스</h3>
+<p>주방에서 빵을 만드는 사람. 손님 얼굴은 안 봅니다. 사장님이 주문판에 적어둔 일감만 봅니다.</p>
+<p>시뮬레이터의 Worker 박스 안에는 <strong>함수 목록</strong>이 나열돼 있습니다:</p>
+<pre class="codehilite"><code>pollQueue()        // Redis BLPOP — 큐에서 새 작업 대기
+downloadFromR2(key)
+encode(input, output)
+uploadToR2(result)
+notifyBackend(url) // Backend API 호출로 완료 보고
+</code></pre>
+
+<blockquote>
+<p>핵심: 이건 <strong>API 엔드포인트가 아니라 내부 함수</strong>입니다. 외부에서 HTTP로 호출할 수 없습니다. 셰프는 주문판만 보고 일합니다.</p>
+</blockquote>
+<p>처리 중에는 Worker 박스가 <strong>주황색으로 깜빡이며 "⚙ 처리중..." 텍스트</strong>가 표시됩니다. 셰프가 화구 앞에서 빵을 굽고 있는 모습입니다.</p>
+<h3 id="redis-backend-worker">주문판 (Redis 큐) — Backend와 Worker 사이</h3>
+<p>주방 벽에 걸린 화이트보드 같은 것. 사장님이 "1번 케이크 만들어줘", "2번 빵 인화해줘" 같은 일감을 적어둡니다. 셰프는 자기 일이 끝날 때마다 주문판을 보고 새 일감을 가져갑니다.</p>
+<p>탭 ② "Worker 직접 호출"에서는 주문판이 나타나지 않습니다. 사장님이 셰프에게 직접 전화하는 방식이기 때문입니다.</p>
+<h3 id="fcm-server-5">진동벨 (FCM Server) — 휴대폰 바로 아래 (탭 ⑤만)</h3>
+<p>손님이 자리를 떠도 빵이 다 되면 부르릉 울리는 그것. 사장님이 직접 손님 자리에 가지 않아도 됩니다. 진동벨이 알아서 알려줍니다.</p>
+<p>시뮬레이터에서 FCM은 휴대폰 바로 아래에 위치합니다. 휴대폰과 FCM 사이의 빨간 점선은 <strong>OS 레벨의 지속 연결</strong> — 앱이 꺼져 있어도 OS가 이 연결을 통해 알림을 받아 화면에 띄워줍니다.</p>
+<p>이제 등장인물을 알았으니 이야기를 시작합시다.</p>
+<hr />
+<p><a id="2장-단순-업로드"></a></p>
+<h2 id="2-1-worker">2장. ① 단순 업로드 — Worker 없음</h2>
+<blockquote>
+<p>시뮬레이터 ① 단순 탭</p>
+</blockquote>
+<p>빵집 첫 손님이 들어와서 말합니다.</p>
+<blockquote>
+<p>손님: "사장님, 제 프로필 사진 여기 보관해주세요. 따로 만지지 마시고, 그냥 보관만요."</p>
+</blockquote>
+<p>가장 단순한 케이스입니다. 사장님이 할 일은 그냥 사진을 진열 창고에 잘 두는 것뿐입니다. 셰프도, 주문판도, 진동벨도 필요 없습니다.</p>
+<h3 id="presigned-url">똑똑한 방법 (presigned URL)</h3>
+<p>사장님이 손님에게 <strong>"창고 키"</strong> 를 발급합니다. 이 키는 30분만 유효하고, 정해진 자리(예: <code>/originals/profile.jpg</code>)에만 둘 수 있으며 다른 곳에는 쓸 수 없습니다.</p>
+<p>손님은 그 키를 받아 창고에 직접 가서 사진을 둡니다. 사장님은 카운터에서 다른 손님을 응대합니다.</p>
+<p>다 두고 나면 손님이 사장님에게 와서 말합니다.</p>
+<blockquote>
+<p>손님: "사진 두고 왔어요!"</p>
+</blockquote>
+<p>사장님은 창고를 확인하고 (있나? 응 있네) 장부에 status=DONE을 적은 뒤 영수증을 건넵니다.</p>
+<h3 id="_3">시뮬레이터에서 보면</h3>
+<p>탭 ①에서 "다음 단계"를 차례로 누르면:</p>
+<ol>
+<li><strong>사용자가 프로필 사진 선택</strong> — 휴대폰에 파일 카드 표시</li>
+<li><strong>요청: POST /uploads/presign</strong> — 휴대폰→Backend로 파란 요청 화살표, DB에 <code>status: PENDING</code> 기록 (보라 깜빡)</li>
+<li><strong>응답: 200 { presignedUrl }</strong> — Backend→휴대폰 초록 응답 화살표</li>
+<li><strong>요청: PUT 파일 (R2에 직접)</strong> — 휴대폰→R2로 요청, 휴대폰 화면이 "업로드 중" 진행률 바로 전환, R2의 <code>/originals</code>에 <code>profile.jpg</code> 추가</li>
+<li><strong>응답: 200 OK</strong></li>
+<li><strong>요청: POST /uploads/{id}/complete</strong> — 휴대폰→Backend</li>
+<li><strong>Backend: R2 확인 → DB에 DONE 기록</strong> — DB가 보라색으로 깜빡이며 <code>status: DONE, result: profile/u123.jpg</code>로 갱신</li>
+<li><strong>응답: 200 { status: DONE }</strong> — 휴대폰 "✓ 완료" 표시</li>
+</ol>
+<p>HTTP 요청은 총 <strong>3개</strong> (<code>presign</code>, <code>complete</code>, R2 <code>PUT</code>).</p>
+<blockquote>
+<p>요약: 후처리가 필요 없는 단순 보관이라면, Backend가 키만 발급하고 손님이 직접 창고에 두는 게 깔끔합니다. 빠르고, 서버 부하도 적습니다.</p>
+</blockquote>
+<hr />
+<p><a id="3장-worker-직접-호출"></a></p>
+<h2 id="3-2-worker-redis">3장. ② Worker 직접 호출 — Redis 없음</h2>
+<blockquote>
+<p>시뮬레이터 ② 직접 탭</p>
+</blockquote>
+<p>두 번째 손님이 왔습니다. 이번엔 그냥 보관이 아닙니다.</p>
+<blockquote>
+<p>손님: "사장님, 이 동영상을 모든 화면 크기에서 잘 재생되게 잘게 잘라주세요 (HLS 인코딩). 10분 걸려요."</p>
+</blockquote>
+<p>사장님 표정이 어두워집니다. 동영상 인코딩은 한참 걸리는 일입니다. 사장님이 직접 하면:</p>
+<ul>
+<li>그동안 다른 손님 못 받습니다.</li>
+<li>손님이 카운터 앞에서 10분간 기다려야 합니다.</li>
+<li>손님 휴대폰 화면이 멈춰버립니다 (타임아웃).</li>
+</ul>
+<p>해결책: <strong>인코딩 전문 셰프(Worker)를 따로 둡니다.</strong> 사장님은 셰프한테 일을 떠넘기고 카운터로 돌아갑니다.</p>
+<h3 id="_4">사장님이 셰프에게 직접 전화하는 방법</h3>
+<p>가장 단순한 방법은 사장님이 셰프 핸드폰(<code>POST /encode</code>)으로 직접 전화하는 것입니다.</p>
+<blockquote>
+<p>사장님 → 셰프: "3번 선반에 동영상 있어. 그거 인코딩해서 다시 4번 선반에 둬. 다 되면 나한테 전화 줘."</p>
+</blockquote>
+<p>셰프가 "알겠습니다 (<code>202 { jobId }</code>)" 하고 끊으면 사장님은 손님에게 돌아갑니다.</p>
+<blockquote>
+<p>사장님 → 손님: "처리 중이에요 (<code>202 PROCESSING</code>). 잠시 후 다시 물어봐주세요."</p>
+</blockquote>
+<p>셰프는 일하는 동안:</p>
+<ol>
+<li>창고에 가서 원본 동영상을 꺼냅니다 (<code>Worker → R2 GET</code>).</li>
+<li>주방에서 ffmpeg로 인코딩합니다 (Worker 박스가 깜빡이며 "⚙ 처리중..." 표시).</li>
+<li>결과물(잘게 자른 영상 조각들)을 다시 창고에 둡니다 (<code>Worker → R2 PUT</code>, <code>/results</code>에 파일 추가).</li>
+<li>사장님 핸드폰의 webhook API(<code>POST /callback</code>)로 결과 경로를 통보합니다.</li>
+<li>사장님이 장부의 result 칸에 <code>hls/abc</code>를 적고 status를 DONE으로 바꿉니다.</li>
+</ol>
+<h3 id="_5">이 방법의 약점</h3>
+<p>빵집이 잘되기 시작하면 문제가 보입니다.</p>
+<p><strong>1. 사장님이 셰프 번호를 알아야 함.</strong>
+셰프가 바뀌거나, 셰프가 여러 명이면 사장님이 누구에게 전화해야 할지 매번 정해야 합니다.</p>
+<p><strong>2. 셰프가 자리에 없으면 끝.</strong>
+셰프 전화가 꺼져 있으면? 사장님이 다시 걸어야 합니다. 한참 통화 안 되면 작업 자체가 유실됩니다.</p>
+<p><strong>3. 셰프 한 명이 다 처리하면 병목.</strong>
+셰프 5명이 있어도 사장님이 한 명에게만 전화하면 나머지 4명은 놀고 있습니다. 부하 분산을 사장님이 직접 해야 합니다.</p>
+<p><strong>4. 재시도 직접 구현.</strong>
+셰프가 실패하면 어떻게 알지? 사장님이 직접 "다시 해줘" 호출해야 합니다.</p>
+<p>이 문제들을 다 사장님이 떠안으면 결국 카운터가 마비됩니다. 그래서 다음 장의 해결책이 나옵니다.</p>
+<hr />
+<p><a id="4장-redis-큐-폴링"></a></p>
+<h2 id="4-3-worker-redis">4장. ③ Worker + Redis 큐 (폴링)</h2>
+<blockquote>
+<p>시뮬레이터 ③ 큐+폴링 탭</p>
+</blockquote>
+<p>3장의 문제를 해결하는 방법: <strong>사장님과 셰프 사이에 주문판(큐)을 둡니다.</strong></p>
+<p>주방 벽에 큰 화이트보드(Redis)를 걸어놓습니다. 사장님이 주문 받을 때마다 거기에 적습니다 (<code>queue.add()</code>).</p>
+<pre class="codehilite"><code>[ 주문판 ]
+1. 동영상 인코딩 - /originals/video.mp4 - 손님 ID #1
+2. PDF OCR       - /originals/doc.pdf   - 손님 ID #2
+3. 영상 AI 분석  - /originals/lec.mp4   - 손님 ID #3
+</code></pre>
+
+<p>셰프들은 자기 일 끝날 때마다 주문판 보고 위에서부터 하나씩 가져갑니다 (<code>BLPOP</code>). 가져가면 줄을 그어 지웁니다.</p>
+<h3 id="_6">이게 왜 좋냐?</h3>
+<p><strong>1. 사장님이 셰프 번호를 안 외워도 됨.</strong>
+사장님은 주문판에 적기만 합니다. 누가 가져가든 신경 안 씁니다.</p>
+<p><strong>2. 셰프가 자리 비워도 작업이 안 사라짐.</strong>
+주문판에 적힌 일감은 그대로 남아있습니다. 셰프가 돌아오면 가져가면 됩니다.</p>
+<p><strong>3. 셰프 늘리기 쉬움.</strong>
+셰프 5명 → 10명으로 늘려도 사장님은 아무것도 안 바꿔도 됩니다.</p>
+<p><strong>4. 실패해도 안전.</strong>
+셰프가 실패하면 주문판에 다시 적어두기만 하면 됩니다(자동 재시도). 라이브러리(BullMQ, Celery 등)가 이걸 자동으로 해줍니다.</p>
+<p>이걸 코드 세계에서는 <strong>decoupling(결합도 분리)</strong> 이라고 부릅니다. 사장님과 셰프가 서로의 존재를 몰라도 잘 돌아갑니다.</p>
+<h3 id="_7">손님은 어떻게 결과를 알지? — 폴링</h3>
+<p>이제 손님이 결과를 받는 방법이 문제입니다. 셰프가 언제 끝낼지 모르니까 손님은 사장님한테 반복해서 물어봅니다.</p>
+<blockquote>
+<p>손님: "다 됐어요?" (<code>GET /status</code>)
+사장님: (장부 확인) "아직요. status=PROCESSING."
+...2초 후...
+손님: "다 됐어요?"
+사장님: (장부 확인) "아직요."
+...2초 후...
+손님: "다 됐어요?"
+사장님: (장부 확인) "네! status=DONE, result=hls/abc."</p>
+</blockquote>
+<p>이게 <strong>폴링</strong>입니다.</p>
+<blockquote>
+<p>시뮬레이터 핵심 시각화: 손님이 폴링할 때마다 다이어그램의 Backend ↔ DB 사이에서 회색 점선 화살표가 두 번씩 그어집니다 ("사장님이 장부 펴서 확인"). DB 박스도 초록색으로 깜빡입니다. 휴대폰 화면에도 명시적으로 표시됩니다: <strong>"Backend의 DB status 확인 반복 → Worker나 R2에 직접 묻지 않음"</strong>.</p>
+</blockquote>
+<p>학생들이 흔히 헷갈리는 부분이 바로 이것입니다: "App이 Worker한테 직접 묻는 거 아니야? R2한테 묻는 거 아니야?" 답은 <strong>둘 다 아니다</strong>. 항상 Backend가 중간에 있고, Backend는 DB만 봅니다.</p>
+<h3 id="3">시뮬레이터에서 ③ 탭 전체 흐름</h3>
+<p>1~6단계: presign / 업로드 / complete (탭 ①, ②와 동일)
+7. <code>Backend → Redis queue.add()</code> — 큐에 작업 추가
+8. <code>202 PROCESSING</code> 응답
+9. <strong>폴링: Worker가 Redis BLPOP 반복</strong> (보라 화살표 ×3, 작업 대기 중)
+10. 작업 발견, Worker에게 전달 (초록 응답)
+11. <code>Worker → R2 GET</code> (원본 다운로드)
+12. <strong>Worker 박스 깜빡이며 "⚙ 처리중..."</strong> — ffmpeg 인코딩 중
+13. <code>Worker → R2 PUT</code> (<code>/results</code>에 HLS 세그먼트들 차곡차곡 추가)
+14. <code>Worker → Backend POST /internal/jobs/done</code> — 사장님에게 완료 보고
+15. Backend가 DB에 DONE 기록 (보라 깜빡)
+16. <strong>폴링: App이 GET /status 반복</strong> — 매 폴링마다 Backend ↔ DB 사이 화살표 자동 발사
+17. 마지막 폴링 응답: <code>{ status: DONE, hlsUrl }</code> ✓</p>
+<hr />
+<p><a id="5장-sse"></a></p>
+<h2 id="5-4-sse">5장. ④ SSE 진행률 스트리밍</h2>
+<blockquote>
+<p>시뮬레이터 ④ SSE 탭</p>
+</blockquote>
+<p>폴링은 단순하지만 단점이 있습니다. 손님이 매번 묻기 귀찮고, "아직요" 응답이 많아 낭비입니다. 또 2초마다 묻는다면 최대 2초 늦게 알게 됩니다.</p>
+<p>다른 방법: <strong>사장님(또는 직원)이 손님 테이블 옆에 서서 진행 상황을 알려줍니다.</strong></p>
+<blockquote>
+<p>손님: "결과 나오면 바로 알려주세요" (<code>GET /events</code>)
+사장님: "네, 옆에 있을게요" (SSE 연결 유지)
+사장님 (옆에서): "지금 20% 진행됐어요 (5/24 페이지)"
+사장님: "45% (11/24)"
+사장님: "70%"
+사장님: "100% 완료요!"</p>
+</blockquote>
+<p>이게 <strong>SSE (Server-Sent Events)</strong> 입니다. 손님이 한 번만 "들을게요" 요청을 보내면, 그 뒤로는 사장님이 변경이 있을 때마다 일방적으로 알려줍니다. 이게 <strong>진정한 푸시</strong>입니다 (받는 쪽이 가만히 있는데 정보가 옴).</p>
+<h3 id="_8">시뮬레이터에서</h3>
+<p>이 탭에서는 셰프가 <strong>PDF OCR 서버</strong>(tesseract)입니다. PDF 24페이지를 한 장씩 OCR하면서 진행률을 알려줍니다.</p>
+<p>핵심 단계:
+1~6: presign / 업로드 / complete
+7. <code>Backend → Redis queue.add(ocr)</code> — OCR 작업 큐잉
+8. <code>App → Backend GET /events</code> — <strong>SSE 연결 한 번만 요청</strong> (한 번의 파란 화살표)
+9. Worker BLPOP, 작업 가져감
+10. R2에서 PDF 다운로드
+11. <strong>OCR 서버 깜빡임 시작</strong>
+12. <strong>푸시: stream {progress} ×4</strong> — 빨간 화살표 4개 연속 발사 (20% → 45% → 70% → 95%). 휴대폰의 진행률 바가 한 번에 채워지는 게 보임
+13. Worker가 결과 JSON을 R2에 업로드 (<code>/results/ocr/abc.json</code> 추가)
+14. Worker → Backend webhook
+15. Backend가 DB DONE 기록 + SSE 푸시 트리거
+16. <strong>마지막 푸시: stream { status: DONE, jsonUrl }</strong> ✓</p>
+<p>장점: 빈 응답 없음, 실시간 진행률, UX 좋음.
+단점: 사장님 직원 한 명이 손님 옆에 계속 붙어있어야 함 (연결 유지 비용).</p>
+<hr />
+<p><a id="6장-fcm"></a></p>
+<h2 id="6-5-fcm">6장. ⑤ FCM 백그라운드 알림</h2>
+<blockquote>
+<p>시뮬레이터 ⑤ FCM 탭</p>
+</blockquote>
+<p>가장 어려운 경우. <strong>처리가 30분 걸리는데 사용자가 앱을 닫아버릴 때.</strong></p>
+<blockquote>
+<p>손님: "AI 영상 분석 30분 걸린다고요? 그럼 저 잠깐 나갔다 올게요. 끝나면 알려주세요."
+사장님: "그럼 진동벨 들고 가세요."</p>
+</blockquote>
+<p>손님이 빵집을 나가서 옆 카페에 갑니다. 30분 후 진동벨이 부르릉.</p>
+<blockquote>
+<p><em>부르릉 부르릉</em>
+손님: "아, 다 됐나보네" → 빵집으로 돌아옴 → 받아감</p>
+</blockquote>
+<p>이게 <strong>FCM (Firebase Cloud Messaging)</strong> 입니다.</p>
+<h3 id="fcm">시뮬레이터의 FCM 배치</h3>
+<p>다이어그램에서 FCM은 <strong>휴대폰 바로 아래</strong>에 위치합니다. 휴대폰과 FCM 사이의 빨간 점선은 <strong>OS 레벨의 지속 연결</strong>입니다. 앱이 꺼져 있어도 OS(안드로이드는 Google Play Services, iOS는 APNs)가 이 연결을 통해 알림을 받아 화면에 띄워줍니다.</p>
+<blockquote>
+<p>왜 FCM이 휴대폰 아래에 있나? — FCM이 OS 레벨에서 휴대폰에 가장 가까이 붙어있는 외부 서비스이기 때문입니다. Phone과 FCM이 같은 좌측 컬럼에 있어서 둘 사이의 연결이 짧은 수직선으로 깔끔하게 표현됩니다.</p>
+</blockquote>
+<h3 id="_9">시뮬레이터의 단계</h3>
+<p>이 탭은 <strong>앱 시작 단계</strong>부터 시작됩니다 (다른 탭에는 없음):</p>
+<ol>
+<li><strong>[앱 시작] App → FCM 토큰 발급 요청</strong> (한 번만)</li>
+<li><strong>[앱 시작] FCM → App 토큰 반환 → 지속 연결 수립</strong> — 이 순간 빨간 점선 + "FCM 지속 연결 (OS 레벨)" 라벨이 다이어그램에 나타나서 이후 계속 유지됨</li>
+</ol>
+<p>그 다음 일반적인 업로드 흐름:</p>
+<ol start="3">
+<li>사용자가 lecture.mp4 선택</li>
+<li><code>POST /presign (+FCM 토큰)</code> — FCM 토큰을 Backend에 함께 전달 (DB에 함께 저장)
+5~13. 업로드 / 큐잉 / Worker 다운로드 / GPU 추론 시작 (Worker 깜빡임)</li>
+<li><strong>사용자가 앱 백그라운드 전환</strong> — 휴대폰 화면이 회색으로 변하며 "앱 백그라운드" 표시. App은 더 이상 폴링 안 함.</li>
+<li>AI 서버가 30분간 GPU 추론 (시뮬레이터에선 짧게 표현)</li>
+<li>Worker → R2 PUT (분석 결과 JSON)</li>
+<li>Worker → Backend POST /jobs/done</li>
+<li><strong>Backend → FCM Server: "이 토큰에 알림 보내줘"</strong></li>
+<li><strong>푸시: FCM → App</strong> — 지속 연결을 통해 도착. 휴대폰에 알림이 위에서 슬라이드 다운하며 표시: "🔔 처리 완료 - lecture.mp4"</li>
+<li>사용자가 알림 탭 → 앱 복귀 → GET /status → DONE 확인</li>
+</ol>
+<h3 id="fcm-sse">핵심: FCM은 폴링/SSE를 대체하는 게 아니라 보완</h3>
+<p>실무에서는 보통 이렇게 조합합니다:
+- 포그라운드(앱 화면 켜져 있을 때): 폴링 or SSE
+- 백그라운드(앱 닫혀 있을 때): FCM</p>
+<p>시뮬레이터에서도 14단계 전에는 App이 폴링하다가 (보라 화살표) 백그라운드 진입 후에는 폴링이 멈추고 FCM 푸시(빨간 화살표)로 알림을 받는 흐름이 그대로 보입니다.</p>
+<hr />
+<p><a id="7장-메시징-큐-비교"></a></p>
+<h2 id="7-6">7장. ⑥ 메시징 큐 비교</h2>
+<blockquote>
+<p>시뮬레이터 ⑥ 큐 비교 탭</p>
+</blockquote>
+<p>지금까지 우리는 "주문판(Redis)"이라고 불렀지만, 사실 큰 호텔 주방이라면 다양한 시스템을 쓸 수 있습니다. 시뮬레이터의 ⑥ 탭에서는 <strong>칩을 클릭해서 큐 기술을 바꿔가며</strong> 비교할 수 있습니다.</p>
+<h3 id="redis-bullmq-celery-sidekiq">Redis (BullMQ, Celery, Sidekiq)</h3>
+<p><strong>비유:</strong> 빠른 화이트보드. 자주 지우고 새로 쓰기 좋음.</p>
+<ul>
+<li><strong>장점:</strong> 빠르고, 운영 단순, 라이브러리 풍부. 이미 캐시로 쓰고 있으면 추가 비용 0.</li>
+<li><strong>단점:</strong> 화이트보드라 한 번 지우면 끝(영속성 약함). 큰 문서 못 붙임.</li>
+<li><strong>언제:</strong> 대부분의 빵집. 첫 선택지로 적합.</li>
+</ul>
+<h3 id="rabbitmq">RabbitMQ</h3>
+<p><strong>비유:</strong> 옛날 우체국 사서함. 분류 칸이 많고 도장(ack)도 찍어서 확실.</p>
+<ul>
+<li><strong>장점:</strong> 메시지 보장이 강함(ack), 라우팅 복잡한 것도 가능, 죽은 편지함(DLQ) 자동 처리.</li>
+<li><strong>단점:</strong> 설정 복잡, 운영 어려움, 처리량 한계.</li>
+<li><strong>언제:</strong> 엔터프라이즈, 메시지 한 건도 놓치면 안 되는 금융권.</li>
+</ul>
+<h3 id="apache-kafka">Apache Kafka</h3>
+<p><strong>비유:</strong> 도서관. 모든 게시물이 영구 보존되고, 여러 명이 같은 자료를 동시에 봄.</p>
+<ul>
+<li><strong>장점:</strong> 엄청난 처리량(초당 수백만), 영구 저장, 이벤트 소싱·로그 파이프라인에 최강.</li>
+<li><strong>단점:</strong> 인프라 무거움, 학습 곡선 가파름.</li>
+<li><strong>언제:</strong> 대용량 스트리밍, 카카오·네이버급 트래픽.</li>
+</ul>
+<h3 id="aws-sqs">AWS SQS</h3>
+<p><strong>비유:</strong> 외주 사서함 서비스. 내가 관리 안 하고 돈만 내면 알아서 다 해줌.</p>
+<ul>
+<li><strong>장점:</strong> 서버 0대(완전 관리형), 자동 확장, Lambda랑 자동 연동.</li>
+<li><strong>단점:</strong> AWS 종속, 메시지당 과금.</li>
+<li><strong>언제:</strong> AWS 환경, 서버리스 아키텍처.</li>
+</ul>
+<h3 id="gcp-pubsub-nats-jetstream-postgresql-pg-boss-apache-pulsar">GCP Pub/Sub / NATS JetStream / PostgreSQL (pg-boss) / Apache Pulsar</h3>
+<p>시뮬레이터에서 각 칩을 눌러 상세 정보를 확인하세요. 핵심 메시지는 <strong>"Worker 패턴은 동일하고, 중간 큐 기술만 바뀐다"</strong> 는 것입니다.</p>
+<h3 id="_10">결정 가이드</h3>
+<pre class="codehilite"><code>처음 시작 / 작은 서비스   → Redis (BullMQ)
+서버 관리하기 싫음         → AWS SQS / GCP Pub/Sub
+메시지 보장 매우 중요       → RabbitMQ
+초당 수만 이벤트 이상       → Kafka
+DB만 쓰고 싶음             → PostgreSQL + pg-boss
+</code></pre>
+
+<p>대부분 <strong>Redis로 시작해서 성장에 맞춰 옮깁니다</strong>. 처음부터 Kafka 까는 건 거의 항상 과설계입니다.</p>
+<hr />
+<p><a id="8장-qa"></a></p>
+<h2 id="8-qa">8장. 자주 헷갈리는 것들 Q&amp;A</h2>
+<h3 id="q1-app">Q1. 손님(App)이 폴링할 때 정확히 무엇을 확인하는 거야?</h3>
+<p><strong>Backend의 DB(uploads 테이블)의 status 컬럼을 확인합니다.</strong> Worker나 R2에 직접 묻는 게 아닙니다.</p>
+<p>순서:
+1. App → Backend: <code>GET /status</code>
+2. Backend → DB: <code>SELECT status FROM uploads WHERE id=?</code>
+3. DB → Backend: <code>status: PROCESSING</code> (또는 DONE)
+4. Backend → App: 응답</p>
+<p>시뮬레이터의 폴링 단계를 보면 App→Backend 보라 화살표 직후에 Backend ↔ DB 회색 점선 화살표가 자동으로 두 번 그어지는 게 이걸 표현한 것입니다.</p>
+<h3 id="q2-worker-api">Q2. Worker는 API 서버야?</h3>
+<p><strong>아닙니다.</strong> Worker는 HTTP 요청을 받지 않습니다. 큐에서 작업을 가져와서 처리하는 별도 프로세스입니다. 시뮬레이터 Worker 박스 안의 함수들(<code>pollQueue</code>, <code>downloadFromR2</code>, <code>encode</code>, <code>uploadToR2</code>, <code>notifyBackend</code>)은 외부 API가 아니라 <strong>내부 함수</strong>입니다.</p>
+<p>예외: 탭 ② "직접 호출" 모드에서는 Worker가 HTTP API(<code>POST /encode</code>)를 노출합니다. 이 경우엔 Backend가 Worker의 클라이언트가 됩니다. 손님(App)은 여전히 Worker와 직접 통신하지 않습니다.</p>
+<h3 id="q3-redis-worker">Q3. Redis와 Worker는 같은 거야?</h3>
+<p><strong>다른 거다.</strong> Redis는 게시판(저장소), Worker는 셰프(실행 주체). 게시판이 셰프가 될 수 없고, 셰프가 게시판이 될 수 없습니다.</p>
+<pre class="codehilite"><code>Redis: 데이터 저장하는 곳 (메모리 기반)
+Worker: 일하는 프로세스 (서버 컴퓨터)
+큐: Redis 안에 만든 &quot;리스트&quot; 구조
+</code></pre>
+
+<h3 id="q4-worker-r2">Q4. Worker가 결과물을 R2에 안 저장해도 되지 않아?</h3>
+<p><strong>대부분 저장해야 합니다.</strong> 이유:</p>
+<ul>
+<li>Worker 메모리는 휘발성이라 처리 끝나면 결과물이 사라짐.</li>
+<li>Backend가 결과물 경로를 DB에 저장해야 나중에 다른 사용자에게도 제공 가능.</li>
+<li>App이 결과물을 다시 다운로드할 때 R2 URL로 접근.</li>
+</ul>
+<p>시뮬레이터의 R2 박스 <code>/results</code> 영역에 Worker가 처리를 마치면 결과 파일이 차곡차곡 추가되는 것을 확인할 수 있습니다.</p>
+<h3 id="q5-worker-backend">Q5. Worker가 끝났을 때 Backend에 어떻게 알리지?</h3>
+<p>두 가지 패턴이 있습니다:</p>
+<p><strong>패턴 A (시뮬레이터 사용):</strong> Worker가 Backend API 호출
+- <code>POST /internal/jobs/{id}/done</code> 같은 webhook 엔드포인트로 결과 통보
+- Backend가 자기 DB에 status=DONE, result=경로 저장
+- 마이크로서비스에 적합</p>
+<p><strong>패턴 B:</strong> Worker가 DB 직접 접근
+- Backend와 같은 DB 모델 공유
+- Worker가 DB에 직접 INSERT/UPDATE
+- 모노레포·작은 팀에 적합</p>
+<h3 id="q6-push-backend">Q6. 그럼 푸시(push)는 뭐야? Backend가 큐에 작업 넣는 것도 푸시 아닌가?</h3>
+<p><strong>아닙니다. 그건 그냥 요청입니다.</strong> 시뮬레이터에서 정확히 구분합니다:</p>
+<ul>
+<li><strong>요청 (req, 파랑)</strong>: A가 B에게 단발성 요청. Backend → 큐 작업 추가도 여기.</li>
+<li><strong>폴링 (polling, 보라)</strong>: A가 B에게 반복 요청. App의 GET /status 반복, Worker의 BLPOP.</li>
+<li><strong>응답 (res, 초록)</strong>: 요청/폴링에 대한 답.</li>
+<li><strong>푸시 (push, 빨강 굵게)</strong>: 받는 쪽이 가만히 있는데 정보가 도착. <strong>SSE 스트림 이벤트, FCM 알림만 해당.</strong></li>
+</ul>
+<p>"푸시"라는 단어는 받는 쪽이 요청 안 했는데 받는 경우에만 씁니다.</p>
+<h3 id="q7-fcm">Q7. FCM 없이 폴링만으로 안 돼?</h3>
+<p><strong>됩니다. 다만 사용자 경험이 나쁩니다.</strong></p>
+<p>처리가 30분 걸린다고 칩시다. 사용자가 그동안 앱을 켜둘까요? 아닙니다. 다른 앱 보거나 휴대폰을 잠급니다. 폴링은 앱이 켜져 있을 때만 동작하므로, 사용자가 다시 앱 열 때까지 결과를 모릅니다.</p>
+<p>FCM이 있으면 백그라운드에서도 알림이 떠서 사용자가 바로 확인 가능합니다.</p>
+<h3 id="q8-sse-websocket">Q8. SSE랑 WebSocket은 같은 거야?</h3>
+<p><strong>다릅니다.</strong></p>
+<ul>
+<li><strong>SSE:</strong> 단방향(서버 → 클라이언트). HTTP 위에서 동작. 가볍고 단순.</li>
+<li><strong>WebSocket:</strong> 양방향. 별도 프로토콜. 채팅 같은 양방향 통신 필요할 때.</li>
+</ul>
+<p>업로드 진행률 추적은 단방향이라 SSE면 충분합니다. WebSocket은 오버킬.</p>
+<hr />
+<p><a id="9장-실전-가이드"></a></p>
+<h2 id="9">9장. 실전 조합 가이드</h2>
+<p>지금까지 본 패턴들을 실제 상황별로 조합한 추천입니다.</p>
+<h3 id="1-kb-mb">케이스 1: 그냥 사진 한 장 (수 KB~수 MB, 후처리 없음)</h3>
+<p><strong>필요한 것:</strong> App + Backend + R2 (탭 ①)
+- presigned URL → 직접 업로드 → complete → DONE
+- Worker도, 큐도, FCM도 불필요.</p>
+<h3 id="2">케이스 2: 이미지 썸네일 생성 (수 초 처리)</h3>
+<p><strong>필요한 것:</strong> App + Backend + R2 + Worker (탭 ② 또는 ③)
+- 처리가 짧으면 큐 없이도 OK (탭 ② 직접 호출)
+- 단, Worker가 여러 대이거나 안정성 중요하면 큐 도입 (탭 ③)
+- App은 폴링으로 상태 확인</p>
+<h3 id="3_1">케이스 3: 동영상 인코딩 (수 분 처리)</h3>
+<p><strong>필요한 것:</strong> App + Backend + R2 + Worker + Redis 큐 (탭 ③ 또는 ④)
+- 큐 필수
+- 짧으면 폴링 (탭 ③), 진행률 보여줘야 하면 SSE (탭 ④)</p>
+<h3 id="4-30-ai">케이스 4: 30분 걸리는 AI 분석 (긴 처리)</h3>
+<p><strong>필요한 것:</strong> App + Backend + R2 + Worker(GPU) + Redis + <strong>FCM</strong> (탭 ⑤)
+- 포그라운드: 폴링
+- 백그라운드: FCM
+- 둘 다 구현해야 UX 완성</p>
+<h3 id="_11">우리는 어떤 스택을 쓸까?</h3>
+<pre class="codehilite"><code>초기 MVP:
+   Flutter + Node.js(Express) + R2 + 폴링
+   → 빠르게 출시. 필요해지면 Worker 추가.
+
+성장기:
+   + Redis 큐 + BullMQ
+   + Worker를 별도 컨테이너로 분리
+   + 긴 작업엔 FCM 추가
+
+대규모:
+   + 큐를 AWS SQS / Kafka로 마이그레이션
+   + Worker를 Kubernetes에서 오토스케일
+   + 실시간 UX 위해 SSE 도입
+</code></pre>
+
+<p>처음부터 다 까는 건 과설계입니다. 필요해질 때 하나씩 추가하는 게 정답입니다.</p>
+<hr />
+<p><a id="부록-a-용어-사전"></a></p>
+<h2 id="a">부록 A. 용어 사전</h2>
+<table>
+<thead>
+<tr>
+<th>용어</th>
+<th>빵집 비유</th>
+<th>한 줄 설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>App / Client</strong></td>
+<td>손님</td>
+<td>사용자의 휴대폰 앱</td>
+</tr>
+<tr>
+<td><strong>Backend / API 서버</strong></td>
+<td>카운터 사장님</td>
+<td>클라이언트 요청 받고 응답하는 서버</td>
+</tr>
+<tr>
+<td><strong>Controller / Endpoint</strong></td>
+<td>사장님의 메뉴(주문 창구)</td>
+<td><code>POST /presign</code> 같은 각 API 진입점</td>
+</tr>
+<tr>
+<td><strong>DB (uploads 테이블)</strong></td>
+<td>사장님의 장부</td>
+<td>status, result_url 등을 기록하는 곳</td>
+</tr>
+<tr>
+<td><strong>R2 / S3 / 오브젝트 스토리지</strong></td>
+<td>진열 창고</td>
+<td>파일 보관 전용 저장소 (originals/results 구조)</td>
+</tr>
+<tr>
+<td><strong>Worker</strong></td>
+<td>셰프</td>
+<td>무거운 작업 처리 전용 프로세스</td>
+</tr>
+<tr>
+<td><strong>Worker 내부 함수</strong></td>
+<td>셰프의 작업 순서</td>
+<td><code>pollQueue</code>, <code>downloadFromR2</code>, <code>encode</code>, <code>uploadToR2</code>, <code>notifyBackend</code></td>
+</tr>
+<tr>
+<td><strong>Queue / 큐</strong></td>
+<td>주문판</td>
+<td>작업 대기 줄. Worker가 여기서 일감 꺼냄</td>
+</tr>
+<tr>
+<td><strong>Redis</strong></td>
+<td>빠른 화이트보드</td>
+<td>in-memory 저장소. 큐로 자주 쓰임</td>
+</tr>
+<tr>
+<td><strong>Presigned URL</strong></td>
+<td>창고 임시 키</td>
+<td>"이 자리에 30분 안에 두세요" 권한</td>
+</tr>
+<tr>
+<td><strong>요청 (Request)</strong></td>
+<td>손님이 사장님한테 묻기</td>
+<td>단발성 HTTP 요청</td>
+</tr>
+<tr>
+<td><strong>폴링 (Polling)</strong></td>
+<td>손님이 계속 묻기</td>
+<td>반복 HTTP 요청으로 상태 확인</td>
+</tr>
+<tr>
+<td><strong>응답 (Response)</strong></td>
+<td>사장님의 답변</td>
+<td>요청에 대한 답</td>
+</tr>
+<tr>
+<td><strong>푸시 (Push)</strong></td>
+<td>가만히 있는데 알림 옴</td>
+<td>SSE 스트림 / FCM. 받는 쪽이 요청 안 했는데 받음</td>
+</tr>
+<tr>
+<td><strong>SSE</strong></td>
+<td>옆에 붙은 웨이터</td>
+<td>연결 유지하며 서버가 푸시</td>
+</tr>
+<tr>
+<td><strong>FCM</strong></td>
+<td>진동벨</td>
+<td>OS 레벨 푸시 알림 (Google)</td>
+</tr>
+<tr>
+<td><strong>Webhook</strong></td>
+<td>셰프 → 사장님 전화</td>
+<td>작업 끝났을 때 콜백 API 호출</td>
+</tr>
+<tr>
+<td><strong>Decoupling / 결합도 분리</strong></td>
+<td>사장님이 셰프 번호 안 외움</td>
+<td>컴포넌트 간 직접 의존 제거</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><a id="부록-b-시뮬레이터-사용법"></a></p>
+<h2 id="b">부록 B. 시뮬레이터 사용법</h2>
+<h3 id="_12">화면 구성</h3>
+<p><code>file_upload_simulator.html</code>을 브라우저로 열면 다음 화면이 나타납니다:</p>
+<pre class="codehilite"><code>[상단 탭: ① ~ ⑥]
+[컨트롤 바: ▶ 다음 단계 / ▶▶ 전체 자동 / 초기화 / HTTP 요청 수 / 경과 시간]
+[단계 카운터 / 다음 동작 미리보기]
+
+[좌측: 이벤트 로그]     [우측: 아키텍처 다이어그램]
+                       - 휴대폰 (App)
+                       - Backend + DB 테이블
+                       - Redis 큐 (해당 탭)
+                       - Worker
+                       - R2 Storage
+                       - FCM Server (탭 ⑤만, 휴대폰 아래)
+</code></pre>
+
+<h3 id="_13">컨트롤 사용법</h3>
+<ul>
+<li><strong>▶ 다음 단계</strong>: 한 단계씩 진행. 단계 카운터가 올라감.</li>
+<li><strong>▶▶ 전체 자동</strong>: 모든 단계를 자동으로 빠르게 실행 (0.35초 간격).</li>
+<li><strong>초기화</strong>: 처음으로 돌아감. 다이어그램 노드 상태, DB, R2 파일 모두 리셋.</li>
+</ul>
+<h3 id="_14">화살표 색 의미</h3>
+<table>
+<thead>
+<tr>
+<th>색</th>
+<th>의미</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🔵 파랑</td>
+<td>요청 (req) — 단발성 HTTP 요청</td>
+</tr>
+<tr>
+<td>🟢 초록</td>
+<td>응답 (res)</td>
+</tr>
+<tr>
+<td>🟣 보라 (점선)</td>
+<td>폴링 — 반복 요청</td>
+</tr>
+<tr>
+<td>🔴 빨강 (굵게)</td>
+<td>푸시 — 받는 쪽이 요청 안 했는데 옴</td>
+</tr>
+<tr>
+<td>⚪ 회색 (점선)</td>
+<td>시스템 내부 흐름 (Backend ↔ DB 등)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_15">노드별 시각 효과</h3>
+<ul>
+<li><strong>DB 보라 깜빡</strong>: 데이터 쓰기 (status 업데이트 등)</li>
+<li><strong>DB 초록 깜빡</strong>: 데이터 읽기 (Backend가 폴링 응답하려고 조회)</li>
+<li><strong>Worker 주황 깜빡 + "⚙ 처리중..."</strong>: Worker가 작업 처리 중</li>
+<li><strong>빨간 점선 (휴대폰 ↔ FCM)</strong>: FCM 지속 연결 활성 (탭 ⑤)</li>
+<li><strong>R2 파일 목록</strong>: 시나리오 진행에 따라 <code>/originals</code>, <code>/results</code>에 파일이 동적으로 추가됨</li>
+<li><strong>DB 테이블</strong>: id, filename, status, result 컬럼이 실시간 갱신됨</li>
+</ul>
+<h3 id="_16">화살표 유지</h3>
+<p>각 단계에서 그려진 화살표는 <strong>다음 단계 버튼을 누를 때까지 사라지지 않습니다.</strong> 새 단계가 시작될 때 이전 단계 화살표가 지워지고 새 화살표가 그려집니다. 한 단계 안에서 반복 발사되는 화살표(폴링 ×3, SSE 푸시 ×4 등)는 모두 누적되어 보입니다.</p>
+<h3 id="_17">학습 추천 순서</h3>
+<ol>
+<li><strong>탭 ①</strong> 부터 시작해서 ⑥까지 순서대로 보세요.</li>
+<li>처음에는 <strong>"다음 단계"</strong> 로 천천히 한 단계씩 따라가며 화살표 방향과 노드 상태 변화를 관찰하세요.</li>
+<li>흐름이 익숙해지면 <strong>"전체 자동"</strong> 으로 전체 흐름의 리듬을 체감하세요.</li>
+<li>탭 ③에서 <strong>DB 깜빡임</strong>과 <strong>Worker 깜빡임</strong>을 특히 주의 깊게 보세요.</li>
+<li>탭 ⑤에서 앱 백그라운드 전환 후 FCM 알림이 도착하는 흐름을 끝까지 보세요.</li>
+</ol>
+<hr />
+<p><a id="부록-c-시퀀스"></a></p>
+<h2 id="c">부록 C. 한 페이지 시퀀스 다이어그램</h2>
+<p>가장 흔한 패턴: <strong>Worker + Redis + 폴링</strong> (시뮬레이터 ③ 탭)</p>
+<pre class="codehilite"><code>손님(App)  사장님(Backend)  장부(DB)   창고(R2)   주문판(Redis)  셰프(Worker)
+   │              │            │           │             │             │
+   │── 1.키 줘 ─→│            │           │             │             │
+   │             │ ← 기록 (PENDING)        │             │             │
+   │←─ 키 줌 ────│            │           │             │             │
+   │                                                                   
+   │────── 2. 원본 업로드 (직접) ────────→│             │             │
+   │←── 200 OK ──────────────────────────│             │             │
+   │                                                                   
+   │── 3.다 둠 ──→│           │           │             │             │
+   │             │ ← 기록 (PROCESSING)    │             │             │
+   │             │── 4. queue.add ──────────────────────→│             │
+   │             │←─ OK                                  │             │
+   │←─ 처리중 ────│            │           │             │             │
+   │                                                                   │
+   │             │            │           │             │←── BLPOP ────│
+   │             │            │           │             │── 작업 ─────→│
+   │                                                                   │
+   │             │            │           ←── 다운로드 ─────────────────│
+   │             │            │           │── 원본 ────────────────────→│
+   │                                                                   │
+   │                                                    (Worker 깜빡임 시작)
+   │                                                                   │
+   │             │            │           ←──── 결과 PUT (HLS) ────────│
+   │             │            │           │── OK ──────────────────────→│
+   │             │            │           │                            │
+   │             │← /jobs/done ─────────────────────────────────────────│
+   │             │ ← 기록 (DONE, hlsUrl)  │             │             │
+   │                                                                   
+   │── 폴링 ────→│            │           │             │             │
+   │             │←─ SELECT ─│            │             │             │
+   │             │─ status ─→│            │             │             │
+   │←─ 처리중 ────│ (장부에 아직 DONE이면 OK, 아니면 PROCESSING)         │
+   │── 폴링 ────→│                                                     
+   │             │←─ SELECT ─│                                          
+   │←─ DONE ✓ ───│ (이제 장부에 DONE이 있으므로)                         
+</code></pre>
+
+<p>핵심: 손님의 모든 폴링은 사장님의 장부 조회로 이어진다.</p>
+<hr />
+<h2 id="_18">마치며</h2>
+<p>이 책에서 본 것을 한 줄로 요약하면:</p>
+<blockquote>
+<p><strong>빵집의 모든 일은 손님이 사장님에게 부탁하고, 사장님이 적절한 셰프에게 위임하며(필요하면 주문판을 통해), 셰프는 창고에서 재료를 받아 처리하고 다시 창고에 결과를 넣은 뒤 사장님에게 보고하며, 손님은 사장님의 장부를 통해(폴링) 또는 사장님이 옆에서 알려주거나(SSE) 진동벨로(FCM) 결과를 받는다.</strong></p>
+</blockquote>
+<p>코드 세계로 번역하면:</p>
+<blockquote>
+<p><strong>앱은 백엔드에 요청하고, 백엔드는 무거운 작업을 워커에게 위임하며(큐를 통해), 워커는 R2에서 원본을 받아 처리하고 결과를 R2에 저장한 뒤 백엔드 API로 완료를 통보하며, 앱은 백엔드의 DB status를 폴링/SSE/FCM 중 적절한 방법으로 확인해 결과를 받는다.</strong></p>
+</blockquote>
+<p>이 패턴은 파일 업로드뿐 아니라 거의 모든 비동기 작업(이메일 발송, 결제 처리, 데이터 가공)에 그대로 적용됩니다.</p>
+<p>옆의 시뮬레이터에서 단계별로 따라가며 화살표를 직접 보면 더 잘 와닿을 것입니다. ① 탭부터 ⑥ 탭까지 차례로 보면, 가장 단순한 케이스에서 복잡한 케이스로 자연스럽게 흐름이 이어집니다.</p>
+<p>좋은 빵집을 차려봅시다.</p>
+</div>
+</body>
+</html>

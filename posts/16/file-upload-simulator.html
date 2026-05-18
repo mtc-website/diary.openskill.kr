@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- ======= Open Skill Diary theme adapter (injected) ======= -->
+<style id="osd-theme-adapter">
+  /* Reserve space for the floating bar — adapter does NOT touch the simulator's
+     own max-width / centering. If the simulator has .container { max-width: ...;
+     margin: 0 auto } it stays centered; if it has none, it stays full-width. */
+  body { padding-top: 56px !important; }
+
+  /* Allow page to grow naturally — many simulators set
+     html, body { height:100%; overflow:hidden } to lock viewport. The adapter
+     overrides this so floating bar is reachable via scroll. */
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    overflow-y: auto !important;
+  }
+
+  /* Bidirectional inversion: applied only when the source tone differs from
+     the selected blog theme. If they match, the original colors are kept
+     untouched. The wrapper isolates the filter from the floating bar. */
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] body { background: #f7f8fb !important; }
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] body { background: #0c1220 !important; }
+
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper {
+    filter: invert(0.92) hue-rotate(180deg);
+    min-height: 100vh;
+  }
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper img,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper video,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper canvas,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper img,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper video,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper canvas {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  /* Floating top bar — fixed, very high z-index, sits above wrapper */
+  #osd-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 16px;
+    background: rgba(15, 22, 36, 0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #e8eef9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard",
+                 "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  html[data-osd-theme="light"] #osd-bar {
+    background: rgba(255,255,255,0.92);
+    border-bottom: 1px solid #e3e8ef;
+    color: #1a2332;
+    box-shadow: 0 1px 3px rgba(20,30,50,0.06), 0 4px 16px rgba(20,30,50,0.04);
+  }
+  #osd-bar a, #osd-bar button {
+    color: inherit; background: transparent; border: 1px solid currentColor;
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+    opacity: 0.85; transition: opacity .15s, transform .15s;
+    font-family: inherit;
+  }
+  #osd-bar a:hover, #osd-bar button:hover { opacity: 1; transform: translateY(-1px); }
+  #osd-bar .osd-bar__title { font-weight: 700; letter-spacing: -0.2px; opacity: 0.9;
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #osd-bar .osd-bar__actions { display: flex; gap: 8px; flex-shrink: 0; }
+  #osd-bar .osd-bar__brand { font-weight: 700; font-size: 13px; opacity: 0.7; flex-shrink: 0; }
+  @media (max-width: 640px) {
+    #osd-bar { padding: 8px 10px; font-size: 12px; }
+    #osd-bar .osd-bar__title { display: none; }
+  }
+</style>
+<script>
+  (function(){
+    document.documentElement.setAttribute('data-osd-source-theme', 'light');
+    try {
+      var t = localStorage.getItem('blog-theme') || 'dark';
+      document.documentElement.setAttribute('data-osd-theme', t);
+    } catch(e){}
+  })();
+</script>
+<!-- ======= /theme adapter ======= -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>파일 업로드 흐름 시뮬레이터</title>
+<style>
+:root{--bg:#f7f8fa;--surface:#fff;--surface-2:#f0f2f5;--border:#e1e4e8;--text:#1a1a1a;--text-2:#5a6270;--text-3:#8a92a0;--primary:#4a6cf7;--primary-bg:#eef2ff;--success:#16a34a;--success-bg:#ecfdf5;--push:#dc2626;--polling:#7c3aed;--req:#4a6cf7;--res:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding:14px}
+.container{width:80vw;max-width:1900px;min-width:320px;margin:0 auto}
+header{margin-bottom:10px}
+h1{font-size:18px;font-weight:600;margin:0}
+.tabs{display:flex;gap:2px;margin-bottom:10px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.tab-btn{background:transparent;border:none;padding:8px 12px;cursor:pointer;font-size:13px;color:var(--text-2);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.control-bar{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:10px;position:sticky;top:8px;z-index:10}
+.step-preview{font-size:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding-top:6px;margin-top:6px;border-top:1px dashed var(--border)}
+.step-preview-label{color:var(--text-3);font-weight:600}
+.step-preview-val{color:var(--text);font-family:ui-monospace,monospace}
+.queue-selector{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:10px;display:none}
+.queue-selector.active{display:block}
+.queue-chips{display:flex;gap:6px;flex-wrap:wrap}
+.queue-chip{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--text)}
+.queue-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}
+.queue-detail{display:none;background:var(--primary-bg);border:1px solid var(--primary);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:12px}
+.queue-detail.active{display:block}
+.diagram-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px;display:flex;align-items:center;justify-content:center}
+svg{display:block;width:100%;height:auto}
+.node-main{font-size:13px;font-weight:600}
+.node-sub{font-size:11px}
+.line-label{font-size:10px;fill:var(--text-3)}
+.api-row{font-size:10px;font-family:ui-monospace,monospace}
+@keyframes nodePulse{50%{opacity:.45}}
+.node-pulse rect{animation:nodePulse .6s ease-out}
+@keyframes dbF{0%,100%{fill:#fff}50%{fill:#c7d2fe}}
+.db-write #db-bg{animation:dbF .8s ease-out}
+@keyframes dbR{0%,100%{fill:#fff}50%{fill:#bbf7d0}}
+.db-read #db-bg{animation:dbR .5s ease-out}
+@keyframes fIn{from{opacity:0}to{opacity:.55}}
+.fcm-active{animation:fIn .6s ease-out forwards}
+@keyframes fLi{from{opacity:0}to{opacity:.85}}
+.fcm-label-active{animation:fLi .6s ease-out forwards}
+@keyframes wbp{0%,100%{fill:#fed7aa}50%{fill:#fb923c}}
+.worker-busy rect{animation:wbp 1s ease-in-out infinite}
+@keyframes wbt{0%,100%{opacity:1}50%{opacity:.4}}
+.worker-busy #worker-busy-text{animation:wbt 1s ease-in-out infinite}
+.badge{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:600;font-family:ui-monospace,monospace}
+.badge-push{background:var(--push);color:#fff}
+.badge-polling{background:var(--polling);color:#fff}
+.badge-req{background:var(--req);color:#fff}
+.main-grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:10px;align-items:stretch}
+@media(max-width:900px){.main-grid{grid-template-columns:1fr}}
+.phone-shell{background:#2a2d35;border-radius:20px;padding:5px;height:100%}
+.phone-screen{background:var(--surface);border-radius:16px;padding:8px;height:100%;position:relative;overflow:hidden}
+.status-bar{font-size:10px;color:var(--text-3);display:flex;justify-content:space-between;margin-bottom:8px;font-weight:500}
+.file-card{background:var(--surface-2);padding:6px;border-radius:6px;margin-top:5px}
+.file-name{font-size:11px;font-weight:500}
+.file-meta{font-size:9px;color:var(--text-3);margin-top:1px}
+.progress-bar{height:4px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:var(--primary);transition:width .5s;width:0}
+.progress-fill.indeterminate{width:30%;animation:ind 1.2s ease-in-out infinite}
+@keyframes ind{0%{margin-left:-30%}100%{margin-left:100%}}
+.bg-state{text-align:center;padding-top:40px;color:var(--text-3)}
+.bg-state-icon{font-size:28px;line-height:1}
+.notification{position:absolute;top:28px;left:6px;right:6px;background:var(--primary-bg);padding:6px 8px;border-radius:8px;border:1px solid var(--primary);animation:nIn .4s ease-out}
+@keyframes nIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.notif-title{font-size:10px;font-weight:600;color:var(--primary)}
+.notif-body{font-size:9px;color:var(--primary);margin-top:1px}
+.done-card{background:var(--success-bg);border:1px solid var(--success);padding:8px;border-radius:6px;margin-top:5px}
+.log-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;height:100%;min-height:440px}
+.log-header{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-2);margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.log-scroll{flex:1;overflow-y:auto}
+.log-list{font-family:ui-monospace,monospace;font-size:11px;line-height:1.7}
+.log-entry{animation:sIn .2s ease-out;padding:1px 0;word-break:break-all}
+@keyframes sIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:translateX(0)}}
+.log-time{color:var(--text-3);margin-right:4px}
+.log-req{color:var(--req)}
+.log-res{color:var(--res)}
+.log-sys{color:var(--text-2)}
+.log-push{color:var(--push);font-weight:600}
+.log-polling{color:var(--polling);font-weight:600}
+.controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer;color:var(--text);font-family:inherit}
+button:hover:not(:disabled){background:var(--surface-2);border-color:var(--text-3)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-secondary{background:var(--success);color:#fff;border-color:var(--success)}
+.stats{margin-left:auto;display:flex;gap:12px;font-size:12px;color:var(--text-2)}
+.stats strong{color:var(--text);font-weight:600;font-family:ui-monospace,monospace}
+footer{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text-3)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.legend-item{display:flex;align-items:center;gap:4px}
+.legend-bar{width:12px;height:2.5px;border-radius:2px}
+</style>
+</head>
+<body>
+<!-- ======= OSD floating bar (injected) ======= -->
+<div id="osd-bar" role="navigation" aria-label="블로그 네비게이션">
+  <a href="../../index.html" class="osd-bar__brand" title="블로그 홈">◆ Diary</a>
+  <div class="osd-bar__title">파일 업로드 흐름 시뮬레이터</div>
+  <div class="osd-bar__actions">
+    <a href="../../index.html">← 목록</a>
+    <button type="button" id="osd-theme-toggle" aria-label="테마 전환">테마</button>
+  </div>
+</div>
+<!-- ======= /OSD floating bar ======= -->
+
+<script>
+  // Wrap body content so the light-mode filter applies only to wrapper, not to floating bar
+  (function(){
+    function wrap(){
+      var bar = document.getElementById('osd-bar');
+      var wrapper = document.createElement('div');
+      wrapper.id = 'osd-content-wrapper';
+      wrapper.style.cssText = 'transition: filter .25s;';
+      var nodes = Array.prototype.slice.call(document.body.childNodes);
+      nodes.forEach(function(n){ if (n === bar) return; wrapper.appendChild(n); });
+      document.body.appendChild(wrapper);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', wrap, { once: true });
+    } else { wrap(); }
+  })();
+</script>
+
+<script>
+  (function(){
+    var btn = document.getElementById('osd-theme-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      var cur = document.documentElement.getAttribute('data-osd-theme') || 'dark';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-osd-theme', next);
+      try { localStorage.setItem('blog-theme', next); } catch(e){}
+    });
+  })();
+</script>
+
+<div class="container">
+<header><h1>파일 업로드 흐름 시뮬레이터</h1></header>
+
+<div class="tabs">
+<button class="tab-btn active" data-tab="simple">① 단순</button>
+<button class="tab-btn" data-tab="direct">② 직접</button>
+<button class="tab-btn" data-tab="polling">③ 큐+폴링</button>
+<button class="tab-btn" data-tab="sse">④ SSE</button>
+<button class="tab-btn" data-tab="fcm">⑤ FCM</button>
+<button class="tab-btn" data-tab="queue">⑥ 큐 비교</button>
+</div>
+
+<div class="control-bar">
+<div class="controls">
+<button class="btn-primary" id="step-btn">▶ 다음 단계</button>
+<button class="btn-secondary" id="auto-btn">▶▶ 전체 자동</button>
+<button id="reset-btn">초기화</button>
+<div class="stats">
+<span>HTTP: <strong id="req-count">0</strong></span>
+<span>경과: <strong id="total-time">0.0s</strong></span>
+</div>
+</div>
+<div class="step-preview">
+<span><span class="step-preview-label">단계:</span> <span class="step-preview-val" id="step-count">0/0</span></span>
+<span><span class="step-preview-label">다음:</span> <span class="step-preview-val" id="next-action">-</span></span>
+</div>
+</div>
+
+<div class="queue-selector" id="queue-selector">
+<div style="font-size:12px;color:var(--text-2);margin-bottom:6px;font-weight:600">메시징 큐 선택</div>
+<div class="queue-chips" id="queue-chips"></div>
+</div>
+<div class="queue-detail" id="queue-detail"></div>
+
+<div class="main-grid">
+<div class="log-panel">
+<div class="log-header"><span>이벤트 로그</span><span id="elapsed" style="font-family:ui-monospace,monospace;color:var(--text-3)">0.0s</span></div>
+<div class="log-scroll" id="log-scroll"><div class="log-list" id="log-list"></div></div>
+</div>
+<div class="diagram-wrap">
+<svg viewBox="0 0 1140 490" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="arr-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L9 5L2 9 Z" fill="#4a6cf7"/></marker>
+<marker id="arr-res" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L9 5L2 9 Z" fill="#16a34a"/></marker>
+<marker id="arr-push" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L9 5L2 9 Z" fill="#dc2626"/></marker>
+<marker id="arr-polling" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L9 5L2 9 Z" fill="#7c3aed"/></marker>
+<marker id="arr-sys" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L9 5L2 9 Z" fill="#8a92a0"/></marker>
+</defs>
+
+<line x1="180" y1="170" x2="240" y2="170" stroke="#e1e4e8" stroke-width="1" stroke-dasharray="3,4"/>
+<line id="line-bw" x1="460" y1="155" x2="640" y2="155" stroke="#e1e4e8" stroke-width="1" stroke-dasharray="3,4" style="display:none"/>
+<line id="line-bq" x1="460" y1="155" x2="495" y2="155" stroke="#e1e4e8" stroke-width="1" stroke-dasharray="3,4" style="display:none"/>
+<line id="line-qw" x1="605" y1="155" x2="640" y2="155" stroke="#e1e4e8" stroke-width="1" stroke-dasharray="3,4" style="display:none"/>
+<line id="line-wr" x1="860" y1="155" x2="900" y2="155" stroke="#e1e4e8" stroke-width="1" stroke-dasharray="3,4" style="display:none"/>
+<line x1="365" y1="280" x2="365" y2="320" stroke="#e1e4e8" stroke-width="1" stroke-dasharray="3,4"/>
+<line id="line-fcm-trigger" x1="0" y1="0" x2="0" y2="0" stroke="#e1e4e8" stroke-width="1" stroke-dasharray="3,4" style="display:none"/>
+<line id="line-fcm-persistent" x1="95" y1="340" x2="95" y2="355" stroke="#dc2626" stroke-width="2" stroke-dasharray="6,3" opacity="0"/>
+<text id="line-fcm-persistent-label" x="195" y="388" font-size="11" font-weight="600" fill="#dc2626" opacity="0">← FCM 지속 연결 (OS 레벨)</text>
+
+<foreignObject x="10" y="20" width="170" height="320">
+<div xmlns="http://www.w3.org/1999/xhtml" class="phone-shell">
+<div class="phone-screen">
+<div class="status-bar"><span>9:41</span><span>App</span></div>
+<div id="phone-content" style="font-size:11px">
+<div style="font-weight:600;margin-bottom:6px">파일 업로드</div>
+<div style="color:#5a6270;font-size:10px">시작 버튼을 눌러주세요</div>
+</div>
+</div>
+</div>
+</foreignObject>
+
+<g id="node-backend">
+<rect x="240" y="30" width="220" height="250" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+<text x="350" y="50" text-anchor="middle" class="node-main" fill="#7f1d1d">Backend (nginx + API)</text>
+<line x1="250" y1="60" x2="450" y2="60" stroke="#fca5a5"/>
+<text x="258" y="78" class="api-row" fill="#7f1d1d">POST /uploads/presign</text>
+<text x="258" y="96" class="api-row" fill="#7f1d1d">POST /uploads/{id}/complete</text>
+<text x="258" y="114" class="api-row" fill="#7f1d1d">GET  /uploads/{id}/status</text>
+<text x="258" y="132" class="api-row" fill="#7f1d1d">GET  /uploads/{id}/events (SSE)</text>
+<text x="258" y="150" class="api-row" fill="#7f1d1d">POST /internal/jobs/done</text>
+<line x1="250" y1="165" x2="450" y2="165" stroke="#fca5a5" stroke-dasharray="2,2"/>
+<text x="258" y="183" font-size="10" font-style="italic" fill="#b91c1c">내부 동작:</text>
+<text x="258" y="199" font-size="10" fill="#7f1d1d">• DB 조회/업데이트</text>
+<text x="258" y="215" font-size="10" fill="#7f1d1d">• Redis 큐에 작업 추가</text>
+<text x="258" y="231" font-size="10" fill="#7f1d1d">• SSE/FCM 전송</text>
+<text x="258" y="253" font-size="9" fill="#9ca3af">→ 무거운 처리는 안 함</text>
+</g>
+
+<g id="node-queue" style="display:none">
+<rect x="495" y="115" width="110" height="80" rx="8" fill="#fef3c7" stroke="#ca8a04" stroke-width="1.5"/>
+<text id="queue-name" x="550" y="138" text-anchor="middle" class="node-main" fill="#713f12">Redis</text>
+<text id="queue-sub" x="550" y="155" text-anchor="middle" class="node-sub" fill="#ca8a04">메시징 큐</text>
+<line x1="505" y1="165" x2="595" y2="165" stroke="#fcd34d"/>
+<text x="550" y="180" text-anchor="middle" font-size="9" fill="#ca8a04">FIFO 작업 대기</text>
+</g>
+
+<g id="node-worker" style="display:none">
+<rect x="640" y="30" width="220" height="250" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5"/>
+<text id="worker-name" x="750" y="50" text-anchor="middle" class="node-main" fill="#7c2d12">동영상 인코딩 서버</text>
+<line x1="650" y1="60" x2="850" y2="60" stroke="#fdba74"/>
+<text id="worker-fn1" x="658" y="78" class="api-row" fill="#7c2d12">pollQueue()  // BLPOP</text>
+<text x="658" y="96" class="api-row" fill="#7c2d12">downloadFromR2(key)</text>
+<text id="worker-fn3" x="658" y="114" class="api-row" fill="#7c2d12">encode(input, output)</text>
+<text x="658" y="132" class="api-row" fill="#7c2d12">uploadToR2(result)</text>
+<text x="658" y="150" class="api-row" fill="#7c2d12">notifyBackend(url)</text>
+<line x1="650" y1="165" x2="850" y2="165" stroke="#fdba74" stroke-dasharray="2,2"/>
+<text x="658" y="183" font-size="10" font-style="italic" fill="#ea580c">처리 도구:</text>
+<text id="worker-tool" x="658" y="199" font-size="10" fill="#7c2d12">• ffmpeg (mp4 → HLS)</text>
+<text x="658" y="217" font-size="10" fill="#7c2d12">• 별도 프로세스</text>
+<text x="658" y="233" font-size="9" fill="#9ca3af">→ HTTP 요청 안 받음</text>
+<text id="worker-busy-text" x="750" y="265" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626" style="display:none">⚙ 처리중...</text>
+</g>
+
+<g id="node-r2">
+<rect x="900" y="30" width="220" height="250" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.5"/>
+<text x="1010" y="50" text-anchor="middle" class="node-main" fill="#155e75">R2 Storage</text>
+<line x1="910" y1="60" x2="1110" y2="60" stroke="#a5f3fc"/>
+<text x="918" y="78" font-size="10" font-weight="700" fill="#155e75">/originals</text>
+<text id="r2-orig1" x="930" y="93" font-size="10" font-family="ui-monospace,monospace" fill="#9ca3af">(비어있음)</text>
+<text id="r2-orig2" x="930" y="107" font-size="9" font-family="ui-monospace,monospace" fill="#9ca3af"></text>
+<line x1="910" y1="120" x2="1110" y2="120" stroke="#e1e4e8"/>
+<text x="918" y="135" font-size="10" font-weight="700" fill="#155e75">/results</text>
+<text id="r2-res1" x="930" y="150" font-size="10" font-family="ui-monospace,monospace" fill="#9ca3af">(비어있음)</text>
+<text id="r2-res2" x="930" y="164" font-size="9" font-family="ui-monospace,monospace" fill="#9ca3af"></text>
+<text id="r2-res3" x="930" y="178" font-size="9" font-family="ui-monospace,monospace" fill="#9ca3af"></text>
+<text id="r2-res4" x="930" y="192" font-size="9" font-family="ui-monospace,monospace" fill="#9ca3af"></text>
+<line x1="910" y1="205" x2="1110" y2="205" stroke="#e1e4e8" stroke-dasharray="2,2"/>
+<text x="918" y="222" font-size="10" font-style="italic" fill="#0891b2">접근:</text>
+<text x="918" y="238" font-size="9" fill="#0891b2">• App: presignedURL로 직접</text>
+<text x="918" y="252" font-size="9" fill="#0891b2">• Worker: SDK로 다운/업로드</text>
+<text x="918" y="266" font-size="9" fill="#0891b2">• Backend: HeadObject로 확인만</text>
+</g>
+
+<g id="node-db">
+<rect id="db-bg" x="240" y="320" width="290" height="150" rx="8" fill="#fff" stroke="#6366f1" stroke-width="1.5"/>
+<text x="385" y="338" text-anchor="middle" font-size="11" font-weight="600" fill="#3730a3">DB · uploads 테이블</text>
+<rect x="240" y="348" width="290" height="22" fill="#6366f1"/>
+<text x="252" y="364" font-size="10" font-weight="600" fill="#fff">id</text>
+<text x="282" y="364" font-size="10" font-weight="600" fill="#fff">filename</text>
+<text x="372" y="364" font-size="10" font-weight="600" fill="#fff">status</text>
+<text x="445" y="364" font-size="10" font-weight="600" fill="#fff">result</text>
+<line x1="278" y1="370" x2="278" y2="450" stroke="#e1e4e8" stroke-width="0.6"/>
+<line x1="365" y1="370" x2="365" y2="450" stroke="#e1e4e8" stroke-width="0.6"/>
+<line x1="440" y1="370" x2="440" y2="450" stroke="#e1e4e8" stroke-width="0.6"/>
+<text id="db-id" x="252" y="392" font-size="11" font-family="ui-monospace,monospace" fill="#9ca3af">-</text>
+<text id="db-filename" x="284" y="392" font-size="10" font-family="ui-monospace,monospace" fill="#9ca3af">-</text>
+<text id="db-status" x="372" y="392" font-size="10" font-family="ui-monospace,monospace" fill="#9ca3af">-</text>
+<text id="db-result" x="445" y="392" font-size="9" font-family="ui-monospace,monospace" fill="#9ca3af">-</text>
+<line x1="240" y1="410" x2="530" y2="410" stroke="#e1e4e8" stroke-width="0.4"/>
+<text id="db-time" x="252" y="430" font-size="9" font-family="ui-monospace,monospace" fill="#9ca3af">updated: -</text>
+<text x="252" y="455" font-size="9" font-style="italic" fill="#6366f1">← Backend가 매 폴링마다 이 status 컬럼 조회</text>
+</g>
+
+<g id="node-fcm" style="display:none">
+<rect x="10" y="355" width="170" height="60" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.5"/>
+<text x="95" y="376" text-anchor="middle" class="node-main" fill="#713f12">FCM Server</text>
+<text x="95" y="392" text-anchor="middle" class="node-sub" fill="#ca8a04">Google 푸시 (외부)</text>
+<text x="95" y="407" text-anchor="middle" font-size="9" fill="#ca8a04">앱 닫혀도 OS로 전달</text>
+</g>
+
+<g id="svg-overlay"></g>
+</svg>
+</div>
+</div>
+
+<footer>
+<div class="legend">
+<span class="legend-item"><span class="legend-bar" style="background:var(--req)"></span>요청</span>
+<span class="legend-item"><span class="legend-bar" style="background:var(--res)"></span>응답</span>
+<span class="legend-item"><span class="legend-bar" style="background:var(--polling)"></span>폴링</span>
+<span class="legend-item"><span class="legend-bar" style="background:var(--push)"></span>푸시</span>
+<span class="legend-item"><span class="legend-bar" style="background:#c7d2fe"></span>DB쓰기</span>
+<span class="legend-item"><span class="legend-bar" style="background:#bbf7d0"></span>DB읽기</span>
+</div>
+</footer>
+</div>
+
+<script>
+(function(){
+const NODES={app:{x:95,y:180,hw:85,hh:160},backend:{x:350,y:155,hw:110,hh:125},queue:{x:550,y:155,hw:55,hh:40},worker:{x:750,y:155,hw:110,hh:125},r2:{x:1010,y:155,hw:110,hh:125},db:{x:385,y:395,hw:145,hh:75},fcm:{x:95,y:385,hw:85,hh:30}};
+
+const QO={
+redis:{name:"Redis",sub:"in-memory",desc:"빠르고 단순한 in-memory 큐.",pros:["빠름","운영 단순","라이브러리 풍부"],cons:["영속성 약함"],bestFor:"대부분 케이스",stack:"BullMQ, Celery"},
+rabbitmq:{name:"RabbitMQ",sub:"AMQP",desc:"전통적 메시지 브로커.",pros:["메시지 보장","DLQ"],cons:["설정 복잡"],bestFor:"엔터프라이즈",stack:"amqplib, pika"},
+kafka:{name:"Apache Kafka",sub:"event stream",desc:"고처리량 분산 로그.",pros:["초당 수백만","영속성"],cons:["인프라 무거움"],bestFor:"대용량 스트리밍",stack:"kafkajs"},
+sqs:{name:"AWS SQS",sub:"managed",desc:"AWS 완전 관리형.",pros:["서버 0","자동 확장"],cons:["AWS 종속"],bestFor:"AWS 서버리스",stack:"AWS SDK"},
+pubsub:{name:"GCP Pub/Sub",sub:"managed",desc:"GCP 매니지드.",pros:["글로벌"],cons:["GCP 종속"],bestFor:"GCP",stack:"GCP SDK"},
+nats:{name:"NATS JetStream",sub:"lightweight",desc:"경량 고성능.",pros:["빠름","가벼움"],cons:["커뮤니티 작음"],bestFor:"마이크로서비스",stack:"nats.js"},
+postgres:{name:"PostgreSQL",sub:"DB queue",desc:"PG를 큐로.",pros:["기존 PG 활용"],cons:["DB 부하"],bestFor:"초기 스타트업",stack:"pg-boss, River"},
+pulsar:{name:"Apache Pulsar",sub:"cloud-native",desc:"Kafka+RabbitMQ.",pros:["고처리량+큐"],cons:["사용자 적음"],bestFor:"대규모 SaaS",stack:"pulsar-client"}
+};
+
+const TM={
+simple:{wName:"",wSub:"",wTool:"• Backend가 직접 R2 확인",fN:"profile.jpg",fM:"1.2 MB",show:{q:0,w:0,fcm:0,bq:0,qw:0,bw:0,wr:0,ft:0},qs:0},
+direct:{wName:"동영상 인코딩 서버 (HTTP API)",wSub:"",wTool:"• ffmpeg (mp4 → HLS)",fN:"video.mp4",fM:"120 MB",show:{q:0,w:1,fcm:0,bq:0,qw:0,bw:1,wr:1,ft:0},qs:0},
+polling:{wName:"동영상 인코딩 서버",wSub:"",wTool:"• ffmpeg (mp4 → HLS)",fN:"video.mp4",fM:"120 MB",show:{q:1,w:1,fcm:0,bq:1,qw:1,bw:0,wr:1,ft:0},qs:0},
+sse:{wName:"PDF OCR 서버",wSub:"",wTool:"• tesseract (페이지별)",fN:"document.pdf",fM:"8.4 MB",show:{q:1,w:1,fcm:0,bq:1,qw:1,bw:0,wr:1,ft:0},qs:0},
+fcm:{wName:"AI 영상 분석 서버",wSub:"",wTool:"• GPU 추론",fN:"lecture.mp4",fM:"850 MB",show:{q:1,w:1,fcm:1,bq:1,qw:1,bw:0,wr:1,ft:1},qs:0},
+queue:{wName:"후처리 워커",wSub:"",wTool:"• 일반 처리",fN:"task.dat",fM:"-",show:{q:1,w:1,fcm:0,bq:1,qw:1,bw:0,wr:1,ft:0},qs:1}
+};
+
+const SC={
+simple:[
+{log:"사용자가 프로필 사진 선택",type:"sys",phone:"select"},
+{log:"요청: POST /uploads/presign",type:"req",from:"app",to:"backend",req:1,dbUpdate:{id:"1",filename:"profile.jpg",status:"PENDING"}},
+{log:"응답: 200 {presignedUrl}",type:"res",from:"backend",to:"app"},
+{log:"요청: PUT 파일 (R2에 직접)",type:"req",from:"app",to:"r2",phone:"upload",r2Add:{slot:"orig1",name:"profile.jpg"}},
+{log:"응답: 200 OK",type:"res",from:"r2",to:"app"},
+{log:"요청: POST /uploads/{id}/complete",type:"req",from:"app",to:"backend",req:1},
+{log:"Backend: R2 확인(HeadObject) → DB에 DONE 기록",type:"sys",dbUpdate:{status:"DONE",result:"profile/u123.jpg"}},
+{log:"응답: 200 {status:DONE}",type:"res",from:"backend",to:"app",phone:"done",dbRead:1,done:1}
+],
+direct:[
+{log:"사용자가 video.mp4 선택",type:"sys",phone:"select"},
+{log:"요청: POST /uploads/presign",type:"req",from:"app",to:"backend",req:1,dbUpdate:{id:"1",filename:"video.mp4",status:"PENDING"}},
+{log:"응답: 200 {presignedUrl}",type:"res",from:"backend",to:"app"},
+{log:"요청: PUT 원본",type:"req",from:"app",to:"r2",phone:"upload",r2Add:{slot:"orig1",name:"video.mp4 (120MB)"}},
+{log:"응답: 200 OK",type:"res",from:"r2",to:"app"},
+{log:"요청: POST /uploads/{id}/complete",type:"req",from:"app",to:"backend",req:1,dbUpdate:{status:"PROCESSING"}},
+{log:"요청: Backend → Worker POST /encode",type:"req",from:"backend",to:"worker"},
+{log:"응답: Worker 202 {jobId}",type:"res",from:"worker",to:"backend"},
+{log:"응답: Backend → App 202 {PROCESSING}",type:"res",from:"backend",to:"app",phone:"polling",dbRead:1},
+{log:"요청: Worker → R2 GET (원본)",type:"req",from:"worker",to:"r2"},
+{log:"응답: R2 → Worker (파일)",type:"res",from:"r2",to:"worker"},
+{log:"Worker: ffmpeg 인코딩 중...",type:"sys",workerBusy:'start'},
+{log:"요청: Worker → R2 PUT (HLS 결과)",type:"req",from:"worker",to:"r2",r2Add:{slot:"res1",name:"hls/abc/index.m3u8"}},
+{log:"응답: R2 → Worker 200",type:"res",from:"r2",to:"worker",r2Add:{slot:"res2",name:"hls/abc/seg1.ts"}},
+{log:"요청: Worker → Backend webhook",type:"req",from:"worker",to:"backend",workerBusy:'end',r2Add:{slot:"res3",name:"hls/abc/seg2.ts"}},
+{log:"Backend: DB에 DONE 기록",type:"sys",dbUpdate:{status:"DONE",result:"hls/abc"}},
+{log:"폴링: GET /status ×3 (DB 조회 반복)",type:"polling",from:"app",to:"backend",req:1,repeat:3,repeatGap:600,dbRead:1},
+{log:"응답: {status:DONE, hlsUrl}",type:"res",from:"backend",to:"app",phone:"done",dbRead:1,done:1}
+],
+polling:[
+{log:"사용자가 video.mp4 선택",type:"sys",phone:"select"},
+{log:"요청: POST /uploads/presign",type:"req",from:"app",to:"backend",req:1,dbUpdate:{id:"1",filename:"video.mp4",status:"PENDING"}},
+{log:"응답: 200 {presignedUrl}",type:"res",from:"backend",to:"app"},
+{log:"요청: PUT 원본",type:"req",from:"app",to:"r2",phone:"upload",r2Add:{slot:"orig1",name:"video.mp4 (120MB)"}},
+{log:"응답: 200 OK",type:"res",from:"r2",to:"app"},
+{log:"요청: POST /complete",type:"req",from:"app",to:"backend",req:1,dbUpdate:{status:"PROCESSING"}},
+{log:"요청: Backend → Redis queue.add",type:"req",from:"backend",to:"queue"},
+{log:"응답: 202 {PROCESSING}",type:"res",from:"backend",to:"app"},
+{log:"폴링: Worker → Redis BLPOP 반복",type:"polling",from:"worker",to:"queue",repeat:3,repeatGap:500},
+{log:"응답: Redis → Worker 작업 전달",type:"res",from:"queue",to:"worker"},
+{log:"요청: Worker → R2 GET (원본)",type:"req",from:"worker",to:"r2"},
+{log:"응답: R2 → Worker",type:"res",from:"r2",to:"worker"},
+{log:"인코딩 서버: ffmpeg 시작",type:"sys",workerBusy:'start'},
+{log:"요청: Worker → R2 PUT (HLS 결과)",type:"req",from:"worker",to:"r2",r2Add:{slot:"res1",name:"hls/abc/index.m3u8"}},
+{log:"응답: R2 → Worker 200",type:"res",from:"r2",to:"worker",r2Add:{slot:"res2",name:"hls/abc/seg1.ts"}},
+{log:"요청: Worker → Backend POST /jobs/done",type:"req",from:"worker",to:"backend",req:1,workerBusy:'end',r2Add:{slot:"res3",name:"hls/abc/seg2.ts"}},
+{log:"Backend: DB에 DONE 기록",type:"sys",dbUpdate:{status:"DONE",result:"hls/abc"}},
+{log:"폴링: App → Backend GET /status — 매번 DB 조회",type:"polling",from:"app",to:"backend",req:1,repeat:3,repeatGap:600,phone:"polling",dbRead:1},
+{log:"응답: {status:DONE, hlsUrl}",type:"res",from:"backend",to:"app",phone:"done",dbRead:1,done:1}
+],
+sse:[
+{log:"사용자가 document.pdf 선택 (24p)",type:"sys",phone:"select"},
+{log:"요청: POST /presign",type:"req",from:"app",to:"backend",req:1,dbUpdate:{id:"1",filename:"document.pdf",status:"PENDING"}},
+{log:"응답: 200 {presignedUrl}",type:"res",from:"backend",to:"app"},
+{log:"요청: PUT 원본",type:"req",from:"app",to:"r2",phone:"upload",r2Add:{slot:"orig1",name:"document.pdf"}},
+{log:"응답: 200 OK",type:"res",from:"r2",to:"app"},
+{log:"요청: POST /complete",type:"req",from:"app",to:"backend",req:1,dbUpdate:{status:"PROCESSING"}},
+{log:"요청: Backend → Redis queue.add(ocr)",type:"req",from:"backend",to:"queue"},
+{log:"요청: GET /events (SSE 연결 한 번)",type:"req",from:"app",to:"backend",req:1,phone:"sse"},
+{log:"폴링: Worker BLPOP",type:"polling",from:"worker",to:"queue",repeat:2,repeatGap:500},
+{log:"응답: 작업 전달",type:"res",from:"queue",to:"worker"},
+{log:"요청: Worker → R2 GET (PDF)",type:"req",from:"worker",to:"r2"},
+{log:"응답: R2 → Worker",type:"res",from:"r2",to:"worker"},
+{log:"OCR: tesseract 시작",type:"sys",workerBusy:'start'},
+{log:"푸시: stream {progress} (App 가만히)",type:"push",from:"backend",to:"app",repeat:4,repeatGap:700,sseSequence:[20,45,70,95]},
+{log:"요청: Worker → R2 PUT (OCR JSON)",type:"req",from:"worker",to:"r2",r2Add:{slot:"res1",name:"ocr/abc.json"}},
+{log:"응답: R2 → Worker 200",type:"res",from:"r2",to:"worker"},
+{log:"요청: Worker → Backend POST /jobs/done",type:"req",from:"worker",to:"backend",req:1,workerBusy:'end'},
+{log:"Backend: DB DONE 기록 → SSE 푸시 트리거",type:"sys",dbUpdate:{status:"DONE",result:"ocr/abc.json"}},
+{log:"푸시: stream {DONE, jsonUrl}",type:"push",from:"backend",to:"app",phone:"done",sse:100,done:1}
+],
+fcm:[
+{log:"[앱 시작] 요청: App → FCM 토큰 발급",type:"req",from:"app",to:"fcm",req:1},
+{log:"[앱 시작] 응답: FCM → App 토큰 (지속 연결)",type:"res",from:"fcm",to:"app",fcmConnect:1},
+{log:"사용자가 lecture.mp4 선택",type:"sys",phone:"select"},
+{log:"요청: POST /presign (+FCM 토큰)",type:"req",from:"app",to:"backend",req:1,dbUpdate:{id:"1",filename:"lecture.mp4",status:"PENDING"}},
+{log:"응답: 200 {presignedUrl}",type:"res",from:"backend",to:"app"},
+{log:"요청: PUT 원본",type:"req",from:"app",to:"r2",phone:"upload",r2Add:{slot:"orig1",name:"lecture.mp4 (850MB)"}},
+{log:"응답: 200 OK",type:"res",from:"r2",to:"app"},
+{log:"요청: POST /complete",type:"req",from:"app",to:"backend",req:1,dbUpdate:{status:"PROCESSING"}},
+{log:"요청: Backend → Redis queue.add(ai)",type:"req",from:"backend",to:"queue"},
+{log:"폴링: AI 서버 BLPOP",type:"polling",from:"worker",to:"queue",repeat:2,repeatGap:500},
+{log:"응답: 작업 전달",type:"res",from:"queue",to:"worker"},
+{log:"요청: Worker → R2 GET (영상)",type:"req",from:"worker",to:"r2"},
+{log:"응답: R2 → Worker",type:"res",from:"r2",to:"worker"},
+{log:"폴링: App GET /status ×2",type:"polling",from:"app",to:"backend",req:1,repeat:2,repeatGap:600,phone:"polling",dbRead:1},
+{log:"사용자가 앱 백그라운드",type:"sys",phone:"background"},
+{log:"AI: GPU 추론 중...",type:"sys",workerBusy:'start'},
+{log:"요청: Worker → R2 PUT (분석 결과)",type:"req",from:"worker",to:"r2",r2Add:{slot:"res1",name:"ai/analysis.json"}},
+{log:"응답: R2 → Worker 200",type:"res",from:"r2",to:"worker"},
+{log:"요청: Worker → Backend POST /jobs/done",type:"req",from:"worker",to:"backend",req:1,workerBusy:'end'},
+{log:"Backend: DB DONE 기록 → FCM 트리거",type:"sys",dbUpdate:{status:"DONE",result:"ai/analysis.json"}},
+{log:"요청: Backend → FCM 알림 요청",type:"req",from:"backend",to:"fcm"},
+{log:"푸시: FCM → App (지속 연결로)",type:"push",from:"fcm",to:"app",phone:"notification"},
+{log:"사용자가 알림 탭 → 앱 복귀",type:"sys",phone:"foreground"},
+{log:"요청: GET /status → DONE",type:"req",from:"app",to:"backend",req:1,phone:"done",dbRead:1,done:1}
+],
+queue:[
+{log:"요청: App → Backend 작업 의뢰",type:"req",from:"app",to:"backend",req:1,phone:"select",dbUpdate:{id:"1",filename:"task.dat",status:"PROCESSING"}},
+{log:"요청: Backend → 큐 작업 추가",type:"req",from:"backend",to:"queue"},
+{log:"응답: 202 {PROCESSING}",type:"res",from:"backend",to:"app",phone:"polling",dbRead:1},
+{log:"폴링: Worker → 큐 반복",type:"polling",from:"worker",to:"queue",repeat:3,repeatGap:500},
+{log:"응답: 큐 → Worker 작업 전달",type:"res",from:"queue",to:"worker"},
+{log:"요청: Worker → R2 GET",type:"req",from:"worker",to:"r2"},
+{log:"응답: R2 → Worker",type:"res",from:"r2",to:"worker"},
+{log:"Worker: 처리 중...",type:"sys",workerBusy:'start'},
+{log:"요청: Worker → R2 PUT (결과)",type:"req",from:"worker",to:"r2",r2Add:{slot:"res1",name:"out/abc.dat"}},
+{log:"응답: R2 → Worker 200",type:"res",from:"r2",to:"worker"},
+{log:"요청: Worker → Backend POST /jobs/done",type:"req",from:"worker",to:"backend",req:1,workerBusy:'end'},
+{log:"Backend: DB DONE 기록",type:"sys",dbUpdate:{status:"DONE",result:"out/abc.dat"}},
+{log:"폴링: GET /status ×2",type:"polling",from:"app",to:"backend",req:1,repeat:2,repeatGap:600,dbRead:1},
+{log:"응답: {DONE}",type:"res",from:"backend",to:"app",phone:"done",dbRead:1,done:1}
+]
+};
+
+let curTab="simple",curQ="redis",curStep=0,autoT=null,running=0,vTime=0,reqC=0;
+const $=id=>document.getElementById(id);
+
+function setTab(t){
+curTab=t;
+document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+const m=TM[t];
+const sm={"node-queue":m.show.q,"node-worker":m.show.w,"node-fcm":m.show.fcm,"line-bq":m.show.bq,"line-qw":m.show.qw,"line-bw":m.show.bw,"line-wr":m.show.wr,"line-fcm-trigger":m.show.ft};
+Object.entries(sm).forEach(([id,s])=>{const e=$(id);if(e)e.style.display=s?"":"none"});
+if(m.wName){$("worker-name").textContent=m.wName;$("worker-tool").textContent=m.wTool}
+$("queue-selector").classList.toggle("active",!!m.qs);
+$("queue-detail").classList.toggle("active",!!m.qs);
+if(m.qs){renderChips();setQueue(curQ)}else{$("queue-name").textContent="Redis";$("queue-sub").textContent="메시징 큐"}
+reset();
+}
+
+function renderChips(){
+const c=$("queue-chips");c.innerHTML="";
+Object.entries(QO).forEach(([k,o])=>{
+const b=document.createElement("button");
+b.className="queue-chip"+(k===curQ?" active":"");
+b.textContent=o.name;b.onclick=()=>setQueue(k);c.appendChild(b);
+});
+}
+
+function setQueue(k){
+curQ=k;const o=QO[k];
+$("queue-name").textContent=o.name;$("queue-sub").textContent=o.sub;
+document.querySelectorAll(".queue-chip").forEach(c=>c.classList.toggle("active",c.textContent===o.name));
+$("queue-detail").innerHTML=`<div style="font-weight:700;color:var(--primary);font-size:13px;margin-bottom:4px">${o.name} — ${o.desc}</div><div>장점: ${o.pros.join(" · ")} | 단점: ${o.cons.join(" · ")} | <b>적합:</b> ${o.bestFor} | <code style="font-size:11px">${o.stack}</code></div>`;
+}
+
+function reset(){
+if(autoT){clearTimeout(autoT);autoT=null}
+curStep=0;running=0;vTime=0;reqC=0;
+$("req-count").textContent="0";$("total-time").textContent="0.0s";$("elapsed").textContent="0.0s";
+$("log-list").innerHTML="";$("svg-overlay").innerHTML="";
+setPhone("idle");resetDB();resetR2();hideFcm();setWorkerBusy(false);
+$("step-btn").disabled=0;$("step-btn").textContent="▶ 다음 단계";
+$("auto-btn").disabled=0;$("auto-btn").textContent="▶▶ 전체 자동";
+updateDisp();
+}
+
+function resetDB(){
+["db-id","db-filename","db-status","db-result"].forEach(id=>{$(id).textContent="-";$(id).setAttribute("fill","#9ca3af")});
+$("db-time").textContent="updated: -";
+$("node-db").classList.remove("db-write","db-read");
+}
+
+function resetR2(){
+["r2-orig1","r2-orig2","r2-res1","r2-res2","r2-res3","r2-res4"].forEach((id,i)=>{
+const e=$(id);if(e){e.textContent=i===0||i===2?"(비어있음)":"";e.setAttribute("fill","#9ca3af")}
+});
+}
+
+function addR2File(slot,name){
+const e=$("r2-"+slot);if(e){e.textContent="• "+name;e.setAttribute("fill","#155e75")}
+}
+
+function updateDB(u){
+if(!u)return;
+if(u.id){$("db-id").textContent=u.id;$("db-id").setAttribute("fill","#3730a3")}
+if(u.filename){$("db-filename").textContent=u.filename;$("db-filename").setAttribute("fill","#3730a3")}
+if(u.status!==undefined){$("db-status").textContent=u.status;$("db-status").setAttribute("fill","#3730a3")}
+if(u.result!==undefined){const r=u.result||"-";$("db-result").textContent=r.length>18?r.substring(0,18)+"..":r;$("db-result").setAttribute("fill",u.result?"#3730a3":"#9ca3af")}
+$("db-time").textContent="updated: "+vTime.toFixed(1)+"s";
+$("node-db").classList.remove("db-write");void $("node-db").offsetWidth;$("node-db").classList.add("db-write");
+}
+
+function flashDBR(){$("node-db").classList.remove("db-read");void $("node-db").offsetWidth;$("node-db").classList.add("db-read")}
+function fireDbReadArrows(){setTimeout(()=>drawArrow('backend','db','sys'),50);setTimeout(()=>drawArrow('db','backend','sys'),300)}
+function setWorkerBusy(b){const n=$("node-worker"),t=$("worker-busy-text");if(b){n.classList.add("worker-busy");t.style.display=""}else{n.classList.remove("worker-busy");t.style.display="none"}}
+function showFcm(){$("line-fcm-persistent").classList.add("fcm-active");$("line-fcm-persistent-label").classList.add("fcm-label-active")}
+function hideFcm(){const l=$("line-fcm-persistent"),lb=$("line-fcm-persistent-label");l.classList.remove("fcm-active");lb.classList.remove("fcm-label-active");l.style.opacity="0";lb.style.opacity="0"}
+
+function updateDisp(){
+const steps=SC[curTab];
+$("step-count").textContent=`${curStep}/${steps.length}`;
+if(curStep>=steps.length){$("next-action").textContent="완료";$("step-btn").disabled=1;$("auto-btn").disabled=1}
+else{const n=steps[curStep];let p="";
+if(n.type==="push")p="[푸시] ";else if(n.type==="polling")p="[폴링] ";else if(n.type==="req")p="[요청] ";else if(n.type==="res")p="[응답] ";
+const t=n.repeat>1?` (×${n.repeat})`:"";
+$("next-action").textContent=p+n.log+t;}
+}
+
+function setPhone(s){
+const c=$("phone-content");
+const m=TM[curTab];const fn=m.fN||"file",fm=m.fM||"";
+const V={
+idle:`<div style="font-weight:600;margin-bottom:4px">파일 업로드</div><div style="color:#5a6270;font-size:10px">시작 버튼</div>`,
+select:`<div style="font-weight:600;margin-bottom:4px">파일 업로드</div><div class="file-card"><div class="file-name">${fn}</div><div class="file-meta">${fm}</div></div>`,
+upload:`<div style="font-weight:600;margin-bottom:4px">업로드 중</div><div class="file-card"><div class="file-name">${fn}</div><div class="file-meta">R2 직접 전송</div><div class="progress-bar"><div class="progress-fill" id="upload-bar"></div></div></div>`,
+polling:`<div style="font-weight:600;margin-bottom:4px">처리 중</div><div style="font-size:10px;color:#5a6270">Backend의 <b>DB status</b> 확인 반복</div><div style="font-size:9px;color:#8a92a0;margin-top:2px">→ Worker/R2 직접 안 봄</div><div class="progress-bar"><div class="progress-fill indeterminate"></div></div>`,
+sse:`<div style="font-weight:600;margin-bottom:4px">처리 중</div><div style="font-size:10px;color:#5a6270">SSE 스트림 수신</div><div class="progress-bar"><div class="progress-fill" id="sse-bar"></div></div><div id="sse-pct" style="font-size:9px;color:#8a92a0;margin-top:2px;font-family:ui-monospace,monospace">0%</div>`,
+background:`<div class="bg-state"><div class="bg-state-icon">○</div><div style="font-size:10px;margin-top:4px">앱 백그라운드</div></div>`,
+notification:`<div class="bg-state"><div class="bg-state-icon">○</div><div style="font-size:10px;margin-top:4px">앱 백그라운드</div></div><div class="notification"><div class="notif-title">🔔 처리 완료</div><div class="notif-body">${fn}</div></div>`,
+foreground:`<div style="font-weight:600;margin-bottom:4px">결과 확인</div><div style="font-size:10px;color:#5a6270">알림→복귀</div><div class="progress-bar"><div class="progress-fill indeterminate"></div></div>`,
+done:`<div style="font-weight:600;margin-bottom:4px;color:#16a34a">✓ 완료</div><div class="done-card"><div class="file-name" style="color:#16a34a">${fn}</div><div class="file-meta" style="color:#16a34a">R2+DB 저장됨</div></div>`
+};
+c.innerHTML=V[s]||V.idle;
+if(s==="upload")setTimeout(()=>{const b=$("upload-bar");if(b){b.style.width="100%";b.style.transition="width 1.3s ease-out"}},50);
+}
+
+function setSse(p){const b=$("sse-bar"),t=$("sse-pct");if(b)b.style.width=p+"%";if(t)t.textContent=Math.round(p)+"%"}
+
+function drawArrow(from,to,type){
+const a=NODES[from],b=NODES[to];if(!a||!b)return;
+const dx=b.x-a.x,dy=b.y-a.y,len=Math.sqrt(dx*dx+dy*dy);if(len===0)return;
+const ux=dx/len,uy=dy/len,ox=-uy*7,oy=ux*7;
+const ins=(n,u,v)=>Math.min(Math.abs(u)>.001?n.hw/Math.abs(u):Infinity,Math.abs(v)>.001?n.hh/Math.abs(v):Infinity)+4;
+const iA=ins(a,ux,uy),iB=ins(b,ux,uy);
+const sx=a.x+ux*iA+ox,sy=a.y+uy*iA+oy,ex=b.x-ux*iB+ox,ey=b.y-uy*iB+oy;
+const cl={req:"#4a6cf7",res:"#16a34a",push:"#dc2626",polling:"#7c3aed",sys:"#8a92a0"};
+const co=cl[type]||cl.req;
+const mk={req:"arr-req",res:"arr-res",push:"arr-push",polling:"arr-polling",sys:"arr-sys"}[type]||"arr-req";
+const ns="http://www.w3.org/2000/svg";
+const ln=document.createElementNS(ns,"line");
+ln.setAttribute("x1",sx);ln.setAttribute("y1",sy);ln.setAttribute("x2",sx);ln.setAttribute("y2",sy);
+ln.setAttribute("stroke",co);ln.setAttribute("stroke-width",type==="push"?"3":"2.2");
+if(type==="sys")ln.setAttribute("stroke-dasharray","4,3");
+if(type==="polling")ln.setAttribute("stroke-dasharray","6,3");
+ln.setAttribute("marker-end",`url(#${mk})`);
+$("svg-overlay").appendChild(ln);
+const dur=380,st=performance.now();
+function stp(t){const p=Math.min((t-st)/dur,1);ln.setAttribute("x2",sx+(ex-sx)*p);ln.setAttribute("y2",sy+(ey-sy)*p);if(p<1)requestAnimationFrame(stp)}
+requestAnimationFrame(stp);
+const tn=$("node-"+to);if(tn)setTimeout(()=>{tn.classList.add("node-pulse");setTimeout(()=>tn.classList.remove("node-pulse"),600)},dur);
+}
+
+function addLog(text,type){
+const d=document.createElement("div");d.className="log-entry";
+const cls=type==="req"?"log-req":type==="res"?"log-res":type==="push"?"log-push":type==="polling"?"log-polling":"log-sys";
+d.innerHTML=`<span class="log-time">${vTime.toFixed(1)}s</span><span class="${cls}">${text}</span>`;
+$("log-list").appendChild(d);$("log-scroll").scrollTop=$("log-scroll").scrollHeight;
+}
+
+function execStep(cb){
+const steps=SC[curTab];
+if(curStep>=steps.length||running){if(cb)cb(0);return}
+$("svg-overlay").innerHTML="";
+const s=steps[curStep];curStep++;running=1;$("step-btn").disabled=1;
+const rep=s.repeat||1,gap=s.repeatGap||500;
+if(s.phone)setPhone(s.phone);
+function fire(i){
+if(s.from&&s.to)drawArrow(s.from,s.to,s.type);
+if(s.req){reqC+=s.req;$("req-count").textContent=reqC}
+if(s.sseSequence&&i<s.sseSequence.length)setSse(s.sseSequence[i]);
+else if(typeof s.sse==="number"&&i===rep-1)setSse(s.sse);
+if(s.dbUpdate&&i===0)updateDB(s.dbUpdate);
+if(s.dbRead){flashDBR();fireDbReadArrows()}
+if(s.fcmConnect&&i===0)showFcm();
+if(s.workerBusy==='start'&&i===0)setWorkerBusy(true);
+if(s.workerBusy==='end'&&i===0)setWorkerBusy(false);
+if(s.r2Add&&i===0)addR2File(s.r2Add.slot,s.r2Add.name);
+vTime+=0.4;
+const tail=rep>1?` [${i+1}/${rep}]`:"";
+let msg=s.log+tail;
+if(s.sseSequence&&s.sseSequence[i]!==undefined)msg=s.log.replace("{progress}",`{progress:${s.sseSequence[i]}%}`)+tail;
+addLog(msg,s.type||"sys");
+$("elapsed").textContent=vTime.toFixed(1)+"s";
+if(i<rep-1)setTimeout(()=>fire(i+1),gap);
+else{running=0;updateDisp();if(curStep<steps.length)$("step-btn").disabled=0;
+if(s.done){$("total-time").textContent=vTime.toFixed(1)+"s";$("step-btn").disabled=1;$("auto-btn").disabled=1}
+if(cb)cb(!s.done&&curStep<steps.length);}
+}
+fire(0);
+}
+
+function nextStep(){if(autoT||running)return;execStep()}
+function autoRun(){if(autoT||running)return;$("step-btn").disabled=1;$("auto-btn").textContent="실행 중...";function tick(){execStep(m=>{if(m)autoT=setTimeout(tick,350);else{autoT=null;$("auto-btn").textContent="▶▶ 전체 자동"}})}tick()}
+
+document.querySelectorAll(".tab-btn").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+$("step-btn").addEventListener("click",nextStep);
+$("auto-btn").addEventListener("click",autoRun);
+$("reset-btn").addEventListener("click",reset);
+setTab("simple");
+})();
+</script>
+</body>
+</html>

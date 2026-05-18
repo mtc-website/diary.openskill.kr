@@ -205,6 +205,55 @@
       "themeInjected": true,
       "sourcePath": "_src/memory-simulator.html",
       "originalFilename": "memory-simulator.html"
+    },
+    {
+      "postId": 16,
+      "id": "file-upload-simulator",
+      "title": "파일 업로드 흐름 시뮬레이터",
+      "date": "2026-05-18",
+      "categories": [
+        "skill"
+      ],
+      "summary": "단순 업로드부터 비동기 Worker, Redis 큐, 폴링·SSE·FCM 알림까지 파일 업로드 전체 흐름을 5단계로 시각화한 인터랙티브 시뮬레이터.",
+      "filename": "posts/16/file-upload-simulator.html",
+      "tags": [
+        "파일업로드",
+        "MSA",
+        "Worker",
+        "Redis",
+        "SSE",
+        "FCM",
+        "폴링"
+      ],
+      "engine": "html",
+      "themeInjected": true,
+      "sourcePath": "_src/file-upload-simulator.html",
+      "originalFilename": "file_upload_simulator.html",
+      "fit": "native"
+    },
+    {
+      "postId": 17,
+      "id": "file-upload-bakery-story",
+      "title": "파일 업로드 빵집 이야기",
+      "date": "2026-05-18",
+      "categories": [
+        "skill"
+      ],
+      "summary": "우리 앱 뒤에서 일어나는 일을 동네 빵집 비유로 풀어쓴 책 — 사진·동영상 업로드, Worker, Redis 큐, 폴링·SSE·FCM 알림을 8장에 걸쳐 비유로 설명.",
+      "filename": "posts/17/file-upload-bakery-story.html",
+      "tags": [
+        "파일업로드",
+        "비유",
+        "Worker",
+        "Redis",
+        "SSE",
+        "FCM",
+        "메시징큐"
+      ],
+      "engine": "md",
+      "themeInjected": true,
+      "sourcePath": "_src/file-upload-bakery-story.md",
+      "originalFilename": "파일업로드_빵집_이야기.md"
     }
   ]
 }
