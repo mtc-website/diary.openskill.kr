@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- ======= Open Skill Diary theme adapter (injected) ======= -->
+<style id="osd-theme-adapter">
+  /* Reserve space for the floating bar — adapter does NOT touch the simulator's
+     own max-width / centering. If the simulator has .container { max-width: ...;
+     margin: 0 auto } it stays centered; if it has none, it stays full-width. */
+  body { padding-top: 56px !important; }
+
+  /* Allow page to grow naturally — many simulators set
+     html, body { height:100%; overflow:hidden } to lock viewport. The adapter
+     overrides this so floating bar is reachable via scroll. */
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    overflow-y: auto !important;
+  }
+
+  /* Bidirectional inversion: applied only when the source tone differs from
+     the selected blog theme. If they match, the original colors are kept
+     untouched. The wrapper isolates the filter from the floating bar. */
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] body { background: #f7f8fb !important; }
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] body { background: #0c1220 !important; }
+
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper {
+    filter: invert(0.92) hue-rotate(180deg);
+    min-height: 100vh;
+  }
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper img,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper video,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper canvas,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper img,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper video,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper canvas {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  /* Floating top bar — fixed, very high z-index, sits above wrapper */
+  #osd-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 16px;
+    background: rgba(15, 22, 36, 0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #e8eef9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard",
+                 "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  html[data-osd-theme="light"] #osd-bar {
+    background: rgba(255,255,255,0.92);
+    border-bottom: 1px solid #e3e8ef;
+    color: #1a2332;
+    box-shadow: 0 1px 3px rgba(20,30,50,0.06), 0 4px 16px rgba(20,30,50,0.04);
+  }
+  #osd-bar a, #osd-bar button {
+    color: inherit; background: transparent; border: 1px solid currentColor;
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+    opacity: 0.85; transition: opacity .15s, transform .15s;
+    font-family: inherit;
+  }
+  #osd-bar a:hover, #osd-bar button:hover { opacity: 1; transform: translateY(-1px); }
+  #osd-bar .osd-bar__title { font-weight: 700; letter-spacing: -0.2px; opacity: 0.9;
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #osd-bar .osd-bar__actions { display: flex; gap: 8px; flex-shrink: 0; }
+  #osd-bar .osd-bar__brand { font-weight: 700; font-size: 13px; opacity: 0.7; flex-shrink: 0; }
+  @media (max-width: 640px) {
+    #osd-bar { padding: 8px 10px; font-size: 12px; }
+    #osd-bar .osd-bar__title { display: none; }
+  }
+</style>
+<script>
+  (function(){
+    document.documentElement.setAttribute('data-osd-source-theme', 'light');
+    try {
+      var t = localStorage.getItem('blog-theme') || 'dark';
+      document.documentElement.setAttribute('data-osd-theme', t);
+    } catch(e){}
+  })();
+</script>
+<!-- ======= /theme adapter ======= -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="우리 앱 뒤에서 일어나는 일을 동네 빵집 비유로 풀어쓴 책">
+<title>파일 업로드 빵집 이야기</title>
+<style>
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Noto Sans KR", sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    line-height: 1.75;
+    padding: 28px 20px 60px;
+  }
+  .post-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    padding: 40px 48px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 24px rgba(0,0,0,0.04);
+  }
+  .post-meta {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .post-cat {
+    display: inline-block;
+    background: #ede9fe;
+    color: #6d28d9;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 10px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  h1 { font-size: 28px; font-weight: 800; color: #0f172a; margin-bottom: 20px; line-height: 1.35; }
+  h2 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+  h3 { font-size: 16px; font-weight: 700; color: #334155; margin: 24px 0 8px; }
+  h4 { font-size: 14px; font-weight: 700; color: #475569; margin: 18px 0 6px; }
+  p { margin: 12px 0; }
+  ul, ol { padding-left: 1.5em; margin: 10px 0; }
+  li { margin: 4px 0; }
+  blockquote {
+    border-left: 4px solid #a78bfa;
+    background: #f5f3ff;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 16px 0;
+    color: #4c1d95;
+    font-style: italic;
+  }
+  code {
+    background: #f1f5f9;
+    color: #7c3aed;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "Menlo", "Consolas", monospace;
+    font-size: 0.88em;
+  }
+  pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 18px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 16px 0;
+    line-height: 1.6;
+  }
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: 13px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+  }
+  td {
+    padding: 9px 14px;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  a { color: #2563eb; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: #0f172a; }
+  hr { border: none; border-top: 2px solid #e2e8f0; margin: 32px 0; }
+  .post-date { font-size: 13px; color: #94a3b8; }
+  @media (max-width: 640px) {
+    .post-wrap { padding: 24px 20px; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 17px; }
+  }
+
+</style>
+</head>
+<body>
+<!-- ======= OSD floating bar (injected) ======= -->
+<div id="osd-bar" role="navigation" aria-label="블로그 네비게이션">
+  <a href="../../index.html" class="osd-bar__brand" title="블로그 홈">◆ Diary</a>
+  <div class="osd-bar__title">파일 업로드 빵집 이야기</div>
+  <div class="osd-bar__actions">
+    <a href="../../index.html">← 목록</a>
+    <button type="button" id="osd-theme-toggle" aria-label="테마 전환">테마</button>
+  </div>
+</div>
+<!-- ======= /OSD floating bar ======= -->
+
+<script>
+  // Wrap body content so the light-mode filter applies only to wrapper, not to floating bar
+  (function(){
+    function wrap(){
+      var bar = document.getElementById('osd-bar');
+      var wrapper = document.createElement('div');
+      wrapper.id = 'osd-content-wrapper';
+      wrapper.style.cssText = 'transition: filter .25s;';
+      var nodes = Array.prototype.slice.call(document.body.childNodes);
+      nodes.forEach(function(n){ if (n === bar) return; wrapper.appendChild(n); });
+      document.body.appendChild(wrapper);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', wrap, { once: true });
+    } else { wrap(); }
+  })();
+</script>
+
+<script>
+  (function(){
+    var btn = document.getElementById('osd-theme-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      var cur = document.documentElement.getAttribute('data-osd-theme') || 'dark';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-osd-theme', next);
+      try { localStorage.setItem('blog-theme', next); } catch(e){}
+    });
+  })();
+</script>
+
+<h1>5편. MSA에서는 어떻게? — 여러 서비스 데이터 합치기</h1>
+<blockquote>
+<p><strong>시뮬레이터 Tab 5와 함께 보세요.</strong>
+이 시리즈의 마지막이자, 가장 실무적인 주제입니다.</p>
+</blockquote>
+<hr />
+<h2 id="_1">🍔 비유로 시작하기 — "식당의 세 부서"</h2>
+<p>큰 식당이 있습니다. 세 부서로 나뉘어 있어요:</p>
+<h3 id="customer-service">👨‍🍳 주방장 (Customer Service)</h3>
+<ul>
+<li>손님 정보 관리 ("김민수님은 매운 거 잘 드심")</li>
+<li>자기만의 손님 명부 보유</li>
+</ul>
+<h3 id="order-service">🧑‍💼 홀 직원 (Order Service)</h3>
+<ul>
+<li>주문을 받음</li>
+<li>"테이블 3번, 손님42번, 메뉴7번 주문"</li>
+<li>손님 이름·메뉴 이름은 모름 (번호만 알아)</li>
+</ul>
+<h3 id="product-service">📋 매장 관리자 (Product Service)</h3>
+<ul>
+<li>메뉴 관리 ("메뉴7번 = 후라이드 치킨")</li>
+<li>자기만의 메뉴판 보유</li>
+</ul>
+<hr />
+<h2 id="_2">😱 문제 발생!</h2>
+<p>손님이 주문 영수증을 달라고 합니다:</p>
+<blockquote>
+<p>"김민수님의 후라이드 치킨 주문 — 25,000원"</p>
+</blockquote>
+<p>근데 홀 직원이 가진 정보는:</p>
+<blockquote>
+<p>"손님42번이 메뉴7번 주문"</p>
+</blockquote>
+<p><strong>이름이 없습니다!</strong></p>
+<p>홀 직원이 "손님42번"을 "김민수"로 바꾸려면 어떻게 해야 할까요?</p>
+<hr />
+<h2 id="1">🚫 잘못된 해법 1 — "그때그때 주방장한테 물어보기"</h2>
+<p>홀 직원의 매번 일하는 모습:</p>
+<div class="codehilite"><pre><span></span><code>영수증 출력 요청
+   ↓
+주방장한테 달려감: &quot;42번 손님 이름이 뭐였죠?&quot;
+   ↓
+주방장: &quot;김민수&quot;
+   ↓
+매장 관리자한테 달려감: &quot;7번 메뉴가 뭐였죠?&quot;
+   ↓
+매장 관리자: &quot;후라이드 치킨&quot;
+   ↓
+영수증 작성
+</code></pre></div>
+
+<h3 id="_3">💀 문제점</h3>
+<ol>
+<li><strong>너무 느림</strong> — 영수증 한 장에 4번 왔다갔다</li>
+<li><strong>주방장이 바쁘면 멈춤</strong> — 주방 화재나면 영수증도 못 만듦</li>
+<li><strong>주방장이 아프면 멈춤</strong> — Customer Service 죽으면 Order 조회도 못함</li>
+<li><strong>손님 100명이면 400번 이동</strong></li>
+</ol>
+<p>이걸 IT 용어로 <strong>"동기 호출"</strong> 또는 <strong>"분산 모놀리스"</strong> 라고 합니다. 안티패턴!</p>
+<hr />
+<h2 id="2">🚫 잘못된 해법 2 — "메모해두기 (캐싱)"</h2>
+<p>홀 직원이 똑똑해져서:</p>
+<blockquote>
+<p>"주방장한테 한 번만 물어보고 메모해두자!"</p>
+</blockquote>
+<div class="codehilite"><pre><span></span><code>영수증 출력 요청
+   ↓
+내 메모장 확인 → 있으면 사용, 없으면 주방에 물어봄
+</code></pre></div>
+
+<p>조금 빨라졌습니다. 하지만:</p>
+<h3 id="_4">💀 진짜 큰 문제 — <strong>이름이 바뀌면?</strong></h3>
+<ul>
+<li>주방장이 손님 명부에서 "김민수"를 "김민지"로 수정 (개명)</li>
+<li><strong>홀 직원은 모름.</strong> 자기 메모장엔 아직 "김민수"</li>
+<li>영수증에 잘못된 이름 출력</li>
+<li>손님 화남 😡</li>
+</ul>
+<p>이게 <strong>"캐시 무효화 문제"</strong> 입니다. 컴퓨터 과학의 어려운 문제 중 하나.</p>
+<hr />
+<h2 id="_5">✅ 올바른 해법 — "정보 바뀔 때마다 자동 통보 (이벤트 복제)"</h2>
+<p>이렇게 바꿉시다:</p>
+<div class="codehilite"><pre><span></span><code>주방장이 손님 이름 바꿀 때:
+   ↓
+&quot;손님42번 이름 김민지로 변경됨&quot; 사내 방송 📢
+   ↓
+홀 직원이 듣고 자기 명부에도 김민지로 수정
+매장 관리자도 듣고 자기 명부에도 수정
+</code></pre></div>
+
+<h3 id="_6">핵심 차이</h3>
+<table>
+<thead>
+<tr>
+<th>잘못된 방법</th>
+<th>올바른 방법</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>필요할 때마다 물어봄</td>
+<td>바뀔 때마다 통보받음</td>
+</tr>
+<tr>
+<td>매번 왔다갔다</td>
+<td>자기 자리에서 일 끝남</td>
+</tr>
+<tr>
+<td>다른 부서 죽으면 같이 죽음</td>
+<td>다른 부서 죽어도 내 일은 됨</td>
+</tr>
+<tr>
+<td>변경 시 캐시 무효화 어려움</td>
+<td>자동으로 최신화</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_7">그림</h3>
+<div class="codehilite"><pre><span></span><code><span class="k">[Customer Service]                     [Order Service]</span>
+<span class="na">- 손님 명부                            - 주문 명부</span>
+<span class="w">  </span><span class="na">id</span><span class="o">=</span><span class="s">42 김민수 ─변경→ 김민지            id=42 김민수 ─이벤트수신→ 김민지</span>
+<span class="w">                                          </span><span class="na">✓ 미리 받아둠</span>
+<span class="na">- 이벤트 발행 📢                       - 자기 DB에 미리 박아둠</span>
+<span class="w">  </span><span class="na">&quot;42번 이름 변경됨!&quot;                  - 영수증 만들 때 자기 DB만 봄</span>
+<span class="w">        </span><span class="na">│                                ▲</span>
+<span class="w">        </span><span class="na">▼                                │</span>
+<span class="w">   </span><span class="na">┌────────────────────────────────────┘</span>
+<span class="w">   </span><span class="na">│  📡 이벤트 전달</span>
+<span class="w">   </span><span class="na">│</span>
+<span class="w">   </span><span class="na">└─▶ 홀 직원이 듣고 자기 명부 갱신</span>
+</code></pre></div>
+
+<hr />
+<h2 id="_8">💡 "데이터 중복 = 낭비"라는 오해</h2>
+<p>학생들이 자주 묻습니다:</p>
+<blockquote>
+<p>"그럼 주방장도 김민수, 홀 직원도 김민수, 매장 관리자도 김민수 — 같은 정보를 세 군데 저장하잖아요?"</p>
+</blockquote>
+<p><strong>네. 그게 정상입니다.</strong> MSA에서는 <strong>데이터 중복이 버그가 아니라 기능</strong>입니다.</p>
+<ul>
+<li>디스크 공간 &lt; 응답 속도와 장애 격리</li>
+<li>각 부서가 자기 일에 필요한 정보를 자기가 갖고 있어야 함</li>
+<li>부서 간 의존을 줄이는 게 MSA의 본질</li>
+</ul>
+<p>비유:</p>
+<blockquote>
+<p>"주방장이 아파서 안 오면 손님 이름을 모르니까 영수증도 못 만든다고?"
+"아니, 홀 직원도 명부 있어야지. 자기 일은 자기가 책임져야지."</p>
+</blockquote>
+<hr />
+<h2 id="_9">💻 코드로 (간단히)</h2>
+<h3 id="customer-service_1">Customer Service: 이름 변경 시 이벤트 발행</h3>
+<div class="codehilite"><pre><span></span><code><span class="nd">@Service</span>
+<span class="kd">class</span> <span class="nc">CustomerCommandService</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">changeName</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">newName</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">var</span><span class="w"> </span><span class="n">customer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">repo</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="n">customer</span><span class="p">.</span><span class="na">changeName</span><span class="p">(</span><span class="n">newName</span><span class="p">);</span>
+
+<span class="w">        </span><span class="c1">// 📢 이벤트 발행</span>
+<span class="w">        </span><span class="n">eventPublisher</span><span class="p">.</span><span class="na">publish</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">CustomerRenamedEvent</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">newName</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="order-service_1">Order Service: 이벤트 듣고 자기 명부 갱신</h3>
+<div class="codehilite"><pre><span></span><code><span class="nd">@Component</span>
+<span class="kd">class</span> <span class="nc">CustomerEventConsumer</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">OrderViewRepository</span><span class="w"> </span><span class="n">viewRepo</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@EventListener</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">on</span><span class="p">(</span><span class="n">CustomerRenamedEvent</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 이 customer를 참조하는 모든 OrderView의 이름을 갱신</span>
+<span class="w">        </span><span class="n">viewRepo</span><span class="p">.</span><span class="na">updateCustomerNameByCustomerId</span><span class="p">(</span><span class="n">e</span><span class="p">.</span><span class="na">customerId</span><span class="p">(),</span><span class="w"> </span><span class="n">e</span><span class="p">.</span><span class="na">newName</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="order-service_2">Order Service: 조회 시엔 자기 명부만 본다</h3>
+<div class="codehilite"><pre><span></span><code><span class="nd">@Service</span>
+<span class="kd">class</span> <span class="nc">OrderQueryService</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">OrderView</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findOrders</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">customerId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">viewRepo</span><span class="p">.</span><span class="na">findByCustomerId</span><span class="p">(</span><span class="n">customerId</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// ✓ 다른 서비스 호출 없음</span>
+<span class="w">        </span><span class="c1">// ✓ Customer Service 죽어도 OK</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<hr />
+<h2 id="tab-5">📺 시뮬레이터 Tab 5에서 보실 것</h2>
+<p>화면 구성:</p>
+<div class="codehilite"><pre><span></span><code>┌─ 모드 ─────────────────┐
+│ [동기 호출 모드 ❌]    │
+│ [이벤트 복제 모드 ✓]   │ ← 토글
+└────────────────────────┘
+
+┌─ Customer Service ┐  ┌─ Order Service ┐  ┌─ Product Service ┐
+│ customers 테이블  │  │ orders 테이블  │  │ products 테이블  │
+│ id │ name        │  │ + order_view   │  │ id │ name        │
+│ 42 │ 김민수      │  │ (cust_name박힘) │  │ 7  │ 후라이드    │
+└───────────────────┘  └────────────────┘  └──────────────────┘
+
+[Customer 죽이기 🔥]  [이름 변경: 김민수 → 김민지]
+[주문 조회 시도 ▶️]
+</code></pre></div>
+
+<h3 id="_10">시연 시나리오</h3>
+<h4 id="1_1">시나리오 1: 정상 조회</h4>
+<ul>
+<li>어느 모드든 주문 조회 OK</li>
+</ul>
+<h4 id="2-customer">시나리오 2: 동기 호출 모드 + Customer 죽이기</h4>
+<ol>
+<li>"동기 호출 모드" 선택</li>
+<li>"Customer 죽이기" 🔥</li>
+<li>"주문 조회" → <strong>에러!</strong> (Customer 서비스 죽어서 이름 못 가져옴)</li>
+<li>학생: "아, 한 서비스 죽으면 다 죽네"</li>
+</ol>
+<h4 id="3-customer">시나리오 3: 이벤트 복제 모드 + Customer 죽이기</h4>
+<ol>
+<li>"이벤트 복제 모드" 선택</li>
+<li>"Customer 죽이기" 🔥</li>
+<li>"주문 조회" → <strong>정상!</strong> (Order Service가 이름을 미리 갖고 있음)</li>
+<li>학생: "오! 격리되는구나"</li>
+</ol>
+<h4 id="4">시나리오 4: 이름 변경 → 자동 전파</h4>
+<ol>
+<li>"이벤트 복제 모드"</li>
+<li>Customer Service에서 "김민수 → 김민지"</li>
+<li>이벤트가 흐름 (애니메이션)</li>
+<li>Order Service의 order_view가 자동으로 갱신</li>
+<li>학생: "자동으로 다 맞춰지네"</li>
+</ol>
+<hr />
+<h2 id="faq">🧒 초보자 FAQ</h2>
+<h3 id="q">Q. 이벤트가 유실되면 영원히 안 맞는 거 아닌가요?</h3>
+<p>좋은 질문! 이걸 막으려고:
+1. <strong>이벤트도 같은 DB 트랜잭션에 저장</strong> (Outbox 패턴)
+2. <strong>이벤트 보존 기간 길게</strong> (Kafka 같은 데서)
+3. <strong>야간 점검 배치</strong> — 가끔 전체 비교해서 다르면 재처리</p>
+<p>이 시뮬레이터에선 이 부분은 단순화했습니다.</p>
+<h3 id="q-customer_name">Q. 정말 모든 서비스가 customer_name을 갖고 있어야 해요?</h3>
+<p><strong>필요한 서비스만.</strong> 화면이나 응답에 customer_name이 나오면 갖고 있음. 안 나오면 안 가짐.</p>
+<h3 id="q-db">Q. 데이터가 중복돼서 DB 용량 늘어나잖아요?</h3>
+<p>용량 비용 &lt; 응답 속도와 장애 격리 효과.
+현대 디스크는 매우 쌉니다.</p>
+<h3 id="q_1">Q. 그럼 모놀리스로 만드는 게 더 좋은 거 아닌가요?</h3>
+<p>작은 시스템이면 <strong>모놀리스가 정답</strong>입니다.
+MSA는 큰 회사·큰 시스템·많은 팀에서나 의미 있음.
+"남들이 다 하니까"가 이유면 절대 도입 마세요.</p>
+<h3 id="q_2">Q. 캐싱은 아예 쓰면 안 되나요?</h3>
+<p><strong>조합해서 씁니다.</strong> 이벤트로 동기화 + 그 위에 캐시 한 층 더 얹기:</p>
+<div class="codehilite"><pre><span></span><code><span class="k">[조회 요청] → [캐시] → [order_view 테이블]</span>
+<span class="w">              </span><span class="na">✗ miss</span>
+<span class="w">              </span><span class="na">✓ hit (즉시 반환)</span>
+</code></pre></div>
+
+<p>이벤트가 도착하면 캐시도 같이 비웁니다. 이벤트가 캐시 무효화의 진실 공급원이 되니까 캐시 무효화의 고전적 문제가 해결됩니다.</p>
+<h3 id="q_3">Q. 진짜 실무에서도 이렇게 해요?</h3>
+<p>네. 대부분의 큰 회사(Netflix, Uber, Coupang 등)는 이런 방식을 씁니다.
+이름은 회사마다 다를 수 있지만 (이벤트 복제, Materialized View, Read Model Projection 등) 본질은 같습니다.</p>
+<hr />
+<h2 id="5">🎓 시리즈 마무리 — 5개 핵심 정리</h2>
+<p>지금까지 5편을 다 읽었다면 이제 다음을 이해해야 합니다:</p>
+<table>
+<thead>
+<tr>
+<th>편</th>
+<th>한 줄 핵심</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1편</td>
+<td>노트 하나로 모든 걸 다 하려면 망가진다</td>
+</tr>
+<tr>
+<td>2편</td>
+<td>Command 노트(규칙)와 View 노트(빠른 조회)를 분리한다</td>
+</tr>
+<tr>
+<td>3편</td>
+<td>Command가 이벤트를 발행하면 Projector가 자동으로 View를 맞춘다</td>
+</tr>
+<tr>
+<td>4편</td>
+<td>동기화는 약간 늦다. 클라이언트 폴링으로 해결</td>
+</tr>
+<tr>
+<td>5편</td>
+<td>MSA에서는 다른 서비스 데이터를 이벤트로 복제해서 자기 DB에 둔다</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_11">한 줄 정리</h2>
+<blockquote>
+<p><strong>"MSA에서 조회 속도와 장애 격리를 둘 다 얻으려면, 데이터 중복을 받아들이고 이벤트로 동기화한다."</strong></p>
+</blockquote>
+<p>← <a href="../18/cqrs-01-crud.html">1편으로 돌아가기</a></p>
+</div>
+</body>
+</html>

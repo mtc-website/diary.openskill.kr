@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- ======= Open Skill Diary theme adapter (injected) ======= -->
+<style id="osd-theme-adapter">
+  body { padding-top: 56px !important; }
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    overflow-y: auto !important;
+  }
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] body { background: #f7f8fb !important; }
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] body { background: #0c1220 !important; }
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper {
+    filter: invert(0.92) hue-rotate(180deg);
+    min-height: 100vh;
+  }
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper img,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper video,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper canvas,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper img,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper video,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper canvas {
+    filter: invert(1) hue-rotate(180deg);
+  }
+  #osd-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 16px;
+    background: rgba(15, 22, 36, 0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #e8eef9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard",
+                 "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  html[data-osd-theme="light"] #osd-bar {
+    background: rgba(255,255,255,0.92);
+    border-bottom: 1px solid #e3e8ef;
+    color: #1a2332;
+    box-shadow: 0 1px 3px rgba(20,30,50,0.06), 0 4px 16px rgba(20,30,50,0.04);
+  }
+  #osd-bar a, #osd-bar button {
+    color: inherit; background: transparent; border: 1px solid currentColor;
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+    opacity: 0.85; transition: opacity .15s, transform .15s;
+    font-family: inherit;
+  }
+  #osd-bar a:hover, #osd-bar button:hover { opacity: 1; transform: translateY(-1px); }
+  #osd-bar .osd-bar__title { font-weight: 700; letter-spacing: -0.2px; opacity: 0.9;
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #osd-bar .osd-bar__actions { display: flex; gap: 8px; flex-shrink: 0; }
+  #osd-bar .osd-bar__brand { font-weight: 700; font-size: 13px; opacity: 0.7; flex-shrink: 0; }
+  @media (max-width: 640px) {
+    #osd-bar { padding: 8px 10px; font-size: 12px; }
+    #osd-bar .osd-bar__title { display: none; }
+  }
+</style>
+<script>
+  (function(){
+    document.documentElement.setAttribute('data-osd-source-theme', 'dark');
+    try {
+      var t = localStorage.getItem('blog-theme') || 'dark';
+      document.documentElement.setAttribute('data-osd-theme', t);
+    } catch(e){}
+  })();
+</script>
+<!-- ======= /theme adapter ======= -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CQRS 시뮬레이터 — 초보용 강의자료</title>
+  <style>
+/* === Base === */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo",
+               "Noto Sans KR", sans-serif;
+  background: #f5f6fa;
+  color: #2c3e50;
+  line-height: 1.5;
+}
+code {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  background: #ecf0f1;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: #c0392b;
+}
+pre {
+  background: #2c3e50;
+  color: #ecf0f1;
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-size: 13px;
+  margin: 8px 0;
+}
+h1, h2, h3, h4 { margin: 0 0 8px 0; }
+h2 { font-size: 1.4em; }
+h3 { font-size: 1.1em; color: #34495e; }
+h4 { font-size: 0.95em; color: #7f8c8d; }
+p { margin: 6px 0; }
+
+/* === Header === */
+.site-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 24px 32px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.site-header h1 { font-size: 1.8em; margin-bottom: 4px; }
+.subtitle { opacity: 0.9; margin-bottom: 16px; }
+
+/* === Tabs === */
+.tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tab-btn {
+  background: rgba(255,255,255,0.15);
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+  font-weight: 500;
+  transition: background 0.2s;
+}
+.tab-btn:hover { background: rgba(255,255,255,0.25); }
+.tab-btn.active {
+  background: #f5f6fa;
+  color: #2c3e50;
+  font-weight: 700;
+}
+
+/* === Tab Panels === */
+.tab-panel { display: none; padding: 24px 32px; }
+.tab-panel.active { display: block; animation: fadeIn 0.3s; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* === Cards & Boxes === */
+.intro-card {
+  background: white;
+  padding: 16px 20px;
+  border-radius: 8px;
+  border-left: 4px solid #667eea;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.intro-card .hint {
+  color: #7f8c8d;
+  font-size: 0.9em;
+  margin-top: 8px;
+}
+
+/* === Controls === */
+.controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: center;
+}
+button {
+  background: #3498db;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: transform 0.1s, background 0.2s;
+}
+button:hover { background: #2980b9; }
+button:active { transform: scale(0.98); }
+button.secondary { background: #95a5a6; }
+button.secondary:hover { background: #7f8c8d; }
+button.danger { background: #e74c3c; }
+button.danger:hover { background: #c0392b; }
+button.mode-btn { background: #bdc3c7; color: #2c3e50; }
+button.mode-btn.active {
+  background: #2ecc71;
+  color: white;
+}
+
+.mode-controls .mode-label { font-weight: 600; color: #34495e; }
+
+/* === Tables === */
+.table-wrap {
+  background: white;
+  border-radius: 6px;
+  overflow-x: auto;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  margin: 8px 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th, td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid #ecf0f1;
+}
+th {
+  background: #34495e;
+  color: white;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+tbody tr:hover { background: #f8f9fa; }
+tbody tr.new-row { animation: highlight 1.5s; }
+@keyframes highlight {
+  0%   { background: #fff3cd; }
+  100% { background: white; }
+}
+
+/* === Single table area (Tab 1) === */
+.single-table-area { margin: 16px 0; }
+.dto-area { margin-top: 24px; }
+.dto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 8px 0;
+}
+.dto-card {
+  background: white;
+  padding: 12px;
+  border-radius: 6px;
+  border-top: 3px solid #f39c12;
+}
+.dto-card h4 { color: #d35400; margin-bottom: 4px; }
+.warning {
+  background: #fef5e7;
+  border-left: 4px solid #f39c12;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  color: #7f4f00;
+}
+
+/* === Two-col / Three-col layouts === */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.three-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .two-col, .three-col { grid-template-columns: 1fr; }
+}
+.side {
+  background: white;
+  padding: 14px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.command-side { border-top: 4px solid #3498db; }
+.command-side h3 { color: #2980b9; }
+.view-side { border-top: 4px solid #27ae60; }
+.view-side h3 { color: #229954; }
+.role-tag {
+  display: inline-block;
+  background: #ecf0f1;
+  color: #7f8c8d;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 0.8em;
+  margin-bottom: 8px;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2em;
+  color: #bdc3c7;
+}
+
+/* === Form === */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.form-row label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85em;
+  color: #7f8c8d;
+}
+.form-row input {
+  padding: 6px 10px;
+  border: 1px solid #bdc3c7;
+  border-radius: 4px;
+  font-size: 14px;
+  width: 90px;
+}
+
+.cmd-rules {
+  background: #f8f9fa;
+  padding: 10px;
+  border-radius: 6px;
+  margin: 10px 0;
+  font-size: 0.85em;
+}
+.cmd-rules ul { margin: 4px 0; padding-left: 20px; }
+.cmd-rules li { margin: 3px 0; }
+
+/* === Event Bus (Tab 3) === */
+.event-bus {
+  background: linear-gradient(180deg, #ffeaa7 0%, #fdcb6e 100%);
+  padding: 14px;
+  border-radius: 8px;
+  text-align: center;
+  min-height: 250px;
+  position: relative;
+  border-top: 4px solid #f39c12;
+}
+.event-bus h3 { color: #b06a00; }
+.event-canvas {
+  position: relative;
+  height: 180px;
+  overflow: hidden;
+}
+.event-bubble {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background: white;
+  border: 2px solid #f39c12;
+  border-radius: 20px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b06a00;
+  animation: flyEvent 1.5s ease-in-out forwards;
+  white-space: nowrap;
+}
+@keyframes flyEvent {
+  0%   { left: 0%;  opacity: 0; transform: translateY(-50%) scale(0.5); }
+  20%  { opacity: 1; transform: translateY(-50%) scale(1); }
+  80%  { opacity: 1; }
+  100% { left: 100%; opacity: 0; transform: translateY(-50%) scale(0.5); }
+}
+.caption {
+  position: absolute;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  font-size: 0.85em;
+  color: #7f4f00;
+}
+
+/* === Logs === */
+.log-area, .poll-area { margin-top: 16px; }
+.log-box {
+  background: #2c3e50;
+  color: #ecf0f1;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+.log-box .log-line { margin: 2px 0; }
+.log-box .log-line.success { color: #2ecc71; }
+.log-box .log-line.error   { color: #e74c3c; }
+.log-box .log-line.warn    { color: #f1c40f; }
+.log-box .log-line.event   { color: #f39c12; }
+.log-box .log-line.muted   { color: #95a5a6; }
+
+/* === Services Grid (Tab 5) === */
+.services-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+@media (max-width: 1100px) {
+  .services-grid { grid-template-columns: 1fr; }
+}
+.service-box {
+  background: white;
+  padding: 14px;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  border-top: 4px solid #9b59b6;
+}
+.service-box h3 { color: #6c3483; font-size: 1em; }
+.status {
+  font-size: 0.85em;
+  margin-left: 6px;
+}
+.service-box.dead {
+  background: #fdedec;
+  opacity: 0.7;
+}
+.service-box.dead h3::after {
+  content: " 💀";
+}
+.sub-table { margin: 10px 0; }
+.note {
+  font-size: 0.8em;
+  color: #7f8c8d;
+  font-weight: normal;
+  margin-left: 8px;
+}
+
+/* === Footer === */
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #7f8c8d;
+  font-size: 0.9em;
+}
+footer a { color: #3498db; text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* === Misc === */
+.removed-col { color: #bdc3c7; text-decoration: line-through; font-style: italic; }
+.empty-msg {
+  text-align: center;
+  color: #95a5a6;
+  padding: 20px;
+  font-style: italic;
+}
+
+</style>
+</head>
+<body>
+  <header class="site-header">
+    <h1>🧪 CQRS 시뮬레이터</h1>
+    <p class="subtitle">5개 탭으로 CQRS의 핵심을 체험하세요</p>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="1" role="tab">1️⃣ 만능 노트</button>
+      <button class="tab-btn" data-tab="2" role="tab">2️⃣ Command / View 분리</button>
+      <button class="tab-btn" data-tab="3" role="tab">3️⃣ 자동 동기화</button>
+      <button class="tab-btn" data-tab="4" role="tab">4️⃣ 지연 + 폴링</button>
+      <button class="tab-btn" data-tab="5" role="tab">5️⃣ MSA</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============== TAB 1: 만능 노트 (CRUD) ============== -->
+    <section class="tab-panel active" data-tab="1">
+      <div class="intro-card">
+        <h2>1️⃣ 만능 노트 — CRUD의 한계</h2>
+        <p>📓 노트 하나에 모든 걸 다 적기. 처음엔 깔끔하지만 컬럼이 늘면 점점 더러워진다.</p>
+        <p class="hint">버튼을 눌러서 컬럼을 추가해보세요. 한 테이블이 어떻게 모든 화면을 떠받쳐야 하는지 보입니다.</p>
+      </div>
+
+      <div class="controls">
+        <button id="t1-add-order">➕ 주문 추가</button>
+        <button id="t1-add-customer-col">📝 고객명 컬럼 추가</button>
+        <button id="t1-add-stat-col">📊 통계 컬럼 추가</button>
+        <button id="t1-add-search-col">🔍 검색용 컬럼 추가</button>
+        <button id="t1-reset" class="secondary">🔄 리셋</button>
+      </div>
+
+      <div class="single-table-area">
+        <h3>📋 만능 <code>orders</code> 테이블 (모든 화면이 여길 쳐다봄)</h3>
+        <div class="table-wrap">
+          <table id="t1-table"><thead></thead><tbody></tbody></table>
+        </div>
+      </div>
+
+      <div class="dto-area">
+        <h3>🎨 DTO만 분리한다고 해도...</h3>
+        <div class="dto-grid">
+          <div class="dto-card">
+            <h4>OrderListResponse (목록용)</h4>
+            <pre id="t1-dto-list"></pre>
+          </div>
+          <div class="dto-card">
+            <h4>OrderDetailResponse (상세용)</h4>
+            <pre id="t1-dto-detail"></pre>
+          </div>
+          <div class="dto-card">
+            <h4>OrderStatsResponse (통계용)</h4>
+            <pre id="t1-dto-stats"></pre>
+          </div>
+        </div>
+        <p class="warning">⚠️ 세 DTO 모두 결국 위 한 테이블만 쳐다봅니다. <strong>모델 분리가 아닌 색깔 표시일 뿐</strong>.</p>
+      </div>
+    </section>
+
+    <!-- ============== TAB 2: Command / View 분리 ============== -->
+    <section class="tab-panel" data-tab="2">
+      <div class="intro-card">
+        <h2>2️⃣ Command / View 분리 — 회계 직원 vs 보고서 직원</h2>
+        <p>👨‍💼 Command는 규칙을 엄격히 검증해서 <code>orders</code> 테이블에 저장.</p>
+        <p>👩‍💼 View는 검증 없이 <strong>다른 테이블</strong>인 <code>order_view</code>에서 빠르게 조회.</p>
+        <p class="hint">두 테이블은 이미 시드 데이터로 채워져 있다고 가정합니다. (어떻게 채워지는지는 Tab 3에서)</p>
+      </div>
+
+      <div class="two-col">
+        <!-- Command 측 -->
+        <div class="side command-side">
+          <h3>👨‍💼 Command Service</h3>
+          <p class="role-tag">규칙 검증 / 정규화 저장</p>
+          <div class="form-row">
+            <label>고객 ID <input type="number" id="t2-customer-id" value="42" min="1" /></label>
+            <label>금액 <input type="number" id="t2-amount" value="25000" min="0" /></label>
+            <label>상품 수 <input type="number" id="t2-product-count" value="3" min="0" /></label>
+          </div>
+          <button id="t2-create">✅ 주문 생성 (검증)</button>
+          <div class="cmd-rules">
+            <h4>적용되는 비즈니스 규칙</h4>
+            <ul>
+              <li>금액은 0보다 커야 함</li>
+              <li>상품 수는 1 이상이어야 함</li>
+              <li>같은 고객 5초 내 중복 주문 차단</li>
+            </ul>
+          </div>
+          <h4>🗄️ <code>orders</code> 테이블 (정규화)</h4>
+          <div class="table-wrap"><table id="t2-orders"><thead></thead><tbody></tbody></table></div>
+        </div>
+
+        <div class="divider">↔️</div>
+
+        <!-- View 측 -->
+        <div class="side view-side">
+          <h3>👩‍💼 View Service</h3>
+          <p class="role-tag">빠른 조회 / 비정규화</p>
+          <button id="t2-query">🔎 주문 목록 조회</button>
+          <div class="cmd-rules">
+            <h4>View의 특징</h4>
+            <ul>
+              <li>검증 없음</li>
+              <li>고객명, 상품 요약이 미리 박혀있음</li>
+              <li>한글 라벨이 미리 변환됨</li>
+            </ul>
+          </div>
+          <h4>📊 <code>order_view</code> 테이블 (비정규화)</h4>
+          <div class="table-wrap"><table id="t2-orderview"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="log-area">
+        <h3>📝 동작 로그</h3>
+        <div id="t2-log" class="log-box"></div>
+      </div>
+    </section>
+
+    <!-- ============== TAB 3: 자동 동기화 ============== -->
+    <section class="tab-panel" data-tab="3">
+      <div class="intro-card">
+        <h2>3️⃣ 자동 동기화 — 이벤트가 노트를 맞춰준다</h2>
+        <p>📢 Command가 <code>orders</code>에 저장하면 → 이벤트 발행 → Projector가 자동으로 <code>order_view</code> 갱신.</p>
+        <p class="hint">"주문 생성"을 눌러 이벤트가 흘러가는 모습을 보세요.</p>
+      </div>
+
+      <div class="three-col">
+        <div class="side command-side">
+          <h3>👨‍💼 Command</h3>
+          <button id="t3-create">➕ 주문 생성</button>
+          <button id="t3-reset" class="secondary">🔄 리셋</button>
+          <h4>🗄️ <code>orders</code></h4>
+          <div class="table-wrap"><table id="t3-orders"><thead></thead><tbody></tbody></table></div>
+        </div>
+
+        <div class="event-bus">
+          <h3>📡 Event Bus</h3>
+          <div id="t3-events" class="event-canvas"></div>
+          <p class="caption">이벤트가 통과합니다 →</p>
+        </div>
+
+        <div class="side view-side">
+          <h3>👩‍💼 View</h3>
+          <button id="t3-query">🔎 조회</button>
+          <h4>📊 <code>order_view</code></h4>
+          <div class="table-wrap"><table id="t3-orderview"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="log-area">
+        <h3>📝 흐름 로그</h3>
+        <div id="t3-log" class="log-box"></div>
+      </div>
+    </section>
+
+    <!-- ============== TAB 4: 지연 + 폴링 ============== -->
+    <section class="tab-panel" data-tab="4">
+      <div class="intro-card">
+        <h2>4️⃣ 지연 + 폴링 — 약간 늦게 보이는 문제</h2>
+        <p>⏳ 이벤트 처리에는 시간이 걸린다. 그 사이엔 새 주문이 안 보임 (= 결과적 일관성)</p>
+        <p>📦 클라이언트가 <strong>여러 번 재시도(폴링)</strong>해서 결국 보이게 한다.</p>
+        <p class="hint">시뮬레이터는 1.5초 지연을 강제 적용합니다.</p>
+      </div>
+
+      <div class="controls">
+        <button id="t4-immediate">⚡ 주문 생성 + 즉시 조회 (실패 시연)</button>
+        <button id="t4-polling">🔁 주문 생성 + 폴링 조회 (성공 시연)</button>
+        <button id="t4-reset" class="secondary">🔄 리셋</button>
+      </div>
+
+      <div class="two-col">
+        <div class="side command-side">
+          <h4>🗄️ <code>orders</code> (즉시 반영됨)</h4>
+          <div class="table-wrap"><table id="t4-orders"><thead></thead><tbody></tbody></table></div>
+        </div>
+        <div class="side view-side">
+          <h4>📊 <code>order_view</code> (1.5초 후 반영)</h4>
+          <div class="table-wrap"><table id="t4-orderview"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="poll-area">
+        <h3>🔁 폴링 로그</h3>
+        <div id="t4-poll-log" class="log-box"></div>
+      </div>
+
+      <div class="log-area">
+        <h3>📝 전체 흐름 로그</h3>
+        <div id="t4-log" class="log-box"></div>
+      </div>
+    </section>
+
+    <!-- ============== TAB 5: MSA ============== -->
+    <section class="tab-panel" data-tab="5">
+      <div class="intro-card">
+        <h2>5️⃣ MSA — 여러 서비스의 데이터 합치기</h2>
+        <p>🍔 식당의 세 부서: 주방장(Customer) / 홀(Order) / 매장 관리자(Product)</p>
+        <p>🔀 두 모드를 비교: <strong>동기 호출</strong> vs <strong>이벤트 복제</strong></p>
+      </div>
+
+      <div class="controls mode-controls">
+        <span class="mode-label">현재 모드:</span>
+        <button id="t5-mode-sync" class="mode-btn active">📞 동기 호출 (위험)</button>
+        <button id="t5-mode-event" class="mode-btn">📡 이벤트 복제 (권장)</button>
+      </div>
+
+      <div class="controls">
+        <button id="t5-query">🔎 주문 조회</button>
+        <button id="t5-rename">✏️ 고객 이름 변경 (김민수 → 김민지)</button>
+        <button id="t5-kill" class="danger">🔥 Customer Service 죽이기</button>
+        <button id="t5-revive" class="secondary">💚 Customer Service 살리기</button>
+        <button id="t5-reset" class="secondary">🔄 리셋</button>
+      </div>
+
+      <div class="services-grid">
+        <div class="service-box" id="t5-customer-box">
+          <h3>👨‍🍳 Customer Service <span class="status" id="t5-customer-status">🟢 정상</span></h3>
+          <div class="table-wrap"><table id="t5-customers"><thead></thead><tbody></tbody></table></div>
+        </div>
+        <div class="service-box">
+          <h3>🧑‍💼 Order Service</h3>
+          <div class="sub-table">
+            <h4><code>orders</code></h4>
+            <div class="table-wrap"><table id="t5-orders"><thead></thead><tbody></tbody></table></div>
+          </div>
+          <div class="sub-table">
+            <h4><code>order_view</code> <span class="note" id="t5-view-note"></span></h4>
+            <div class="table-wrap"><table id="t5-orderview"><thead></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+        <div class="service-box">
+          <h3>📋 Product Service <span class="status">🟢 정상</span></h3>
+          <div class="table-wrap"><table id="t5-products"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <div class="log-area">
+        <h3>📝 동작 로그</h3>
+        <div id="t5-log" class="log-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>📚 강의 자료와 함께 보세요 — <a href="../01-tab1-crud.md">1편</a> · <a href="../02-tab2-separation.md">2편</a> · <a href="../03-tab3-sync.md">3편</a> · <a href="../04-tab4-delay.md">4편</a> · <a href="../05-tab5-msa.md">5편</a></p>
+  </footer>
+
+  <script>
+/* =========================================================
+ * CQRS 시뮬레이터 — 5개 탭
+ * Vanilla JS, no framework. 상태는 모듈 변수로 관리.
+ * ========================================================= */
+
+// ---------- 공통 유틸 ----------
+const $  = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const now = () => new Date().toLocaleTimeString('ko-KR', { hour12: false }) +
+                  '.' + String(new Date().getMilliseconds()).padStart(3, '0');
+
+function log(boxId, msg, cls = '') {
+  const box = $('#' + boxId);
+  if (!box) return;
+  const line = document.createElement('div');
+  line.className = 'log-line ' + cls;
+  line.textContent = `[${now()}] ${msg}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderTable(tableEl, columns, rows, emptyMsg = '(비어있음)') {
+  const thead = tableEl.querySelector('thead');
+  const tbody = tableEl.querySelector('tbody');
+  thead.innerHTML = '<tr>' + columns.map(c => `<th>${c.label}</th>`).join('') + '</tr>';
+  if (!rows || rows.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="${columns.length}" class="empty-msg">${emptyMsg}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map((r, i) => {
+    const cls = r.__new ? 'new-row' : '';
+    return `<tr class="${cls}">` + columns.map(c => {
+      const v = typeof c.value === 'function' ? c.value(r) : r[c.key];
+      return `<td>${v ?? ''}</td>`;
+    }).join('') + '</tr>';
+  }).join('');
+}
+
+// ---------- 탭 전환 ----------
+$$('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    $$('.tab-panel').forEach(p => p.classList.toggle('active', p.dataset.tab === tab));
+  });
+});
+
+/* =========================================================
+ * TAB 1 — 만능 노트 (CRUD)
+ * ========================================================= */
+const t1 = {
+  orders: [],
+  nextId: 1,
+  cols: [
+    { key: 'id',          label: 'id' },
+    { key: 'customerId',  label: 'customer_id' },
+    { key: 'totalAmount', label: 'total_amount' },
+    { key: 'status',      label: 'status' },
+  ],
+  extraColsAvailable: [
+    { key: 'customerName', label: 'customer_name', sample: ['김민수', '박지영', '이수진', '정대성'] },
+    { key: 'monthlyStats', label: 'monthly_total', sample: ['1.2M', '850K', '2.1M', '430K'] },
+    { key: 'searchTokens', label: 'search_tokens', sample: ['order chicken fried', 'laptop dell xps', 'shoes nike air', 'book novel'] },
+  ],
+};
+
+function t1Render() {
+  renderTable($('#t1-table'), t1.cols, t1.orders);
+  // DTO 패널은 같은 데이터에서 다른 부분만 보여주는 식
+  $('#t1-dto-list').textContent = JSON.stringify(
+    t1.orders.slice(0, 3).map(o => ({
+      id: o.id,
+      customer: o.customerName || `customer_${o.customerId}`,
+      amount: o.totalAmount,
+    })), null, 2);
+  $('#t1-dto-detail').textContent = JSON.stringify(
+    t1.orders.slice(0, 1).map(o => ({
+      id: o.id,
+      customer: o.customerName || `customer_${o.customerId}`,
+      status: o.status,
+      amount: o.totalAmount,
+      monthly: o.monthlyStats || '?',
+    }))[0] || {}, null, 2);
+  $('#t1-dto-stats').textContent = JSON.stringify({
+    count: t1.orders.length,
+    sum: t1.orders.reduce((a, o) => a + (o.totalAmount || 0), 0),
+    avg: t1.orders.length ? Math.round(t1.orders.reduce((a, o) => a + (o.totalAmount || 0), 0) / t1.orders.length) : 0,
+  }, null, 2);
+}
+
+$('#t1-add-order').addEventListener('click', () => {
+  const idx = t1.orders.length;
+  const cust = [42, 43, 44, 45][idx % 4];
+  const amt  = [25000, 1200000, 88000, 14500][idx % 4];
+  const stat = ['PLACED', 'SHIPPED', 'PLACED', 'CANCELLED'][idx % 4];
+  const row = {
+    id: t1.nextId++,
+    customerId: cust,
+    totalAmount: amt,
+    status: stat,
+    __new: true,
+  };
+  // 추가된 컬럼들도 자동으로 샘플 값 채움
+  t1.extraColsAvailable.forEach(ec => {
+    if (t1.cols.find(c => c.key === ec.key)) {
+      row[ec.key] = ec.sample[idx % ec.sample.length];
+    }
+  });
+  t1.orders.unshift(row);
+  setTimeout(() => { row.__new = false; }, 1500);
+  t1Render();
+});
+
+function t1AddCol(key) {
+  const ec = t1.extraColsAvailable.find(c => c.key === key);
+  if (!ec) return;
+  if (t1.cols.find(c => c.key === key)) return;  // 이미 있음
+  t1.cols.push({ key: ec.key, label: ec.label });
+  // 기존 행에도 샘플 값 채움
+  t1.orders.forEach((o, i) => o[ec.key] = ec.sample[i % ec.sample.length]);
+  t1Render();
+}
+$('#t1-add-customer-col').addEventListener('click', () => t1AddCol('customerName'));
+$('#t1-add-stat-col').addEventListener('click', () => t1AddCol('monthlyStats'));
+$('#t1-add-search-col').addEventListener('click', () => t1AddCol('searchTokens'));
+
+$('#t1-reset').addEventListener('click', () => {
+  t1.orders = [];
+  t1.nextId = 1;
+  t1.cols = t1.cols.slice(0, 4);
+  t1Render();
+});
+
+// 초기 시드
+[1, 2, 3].forEach(() => $('#t1-add-order').click());
+
+/* =========================================================
+ * TAB 2 — Command / View 분리
+ * ========================================================= */
+const t2 = {
+  orders: [],         // 정규화 테이블
+  orderView: [],      // 비정규화 테이블 (시드)
+  nextId: 1,
+  lastOrderTime: {},  // 중복 주문 방지용
+  customers: { 42: '김민수', 43: '박지영', 44: '이수진', 45: '정대성' },
+  productSummaries: ['사과 외 2건', '노트북', '운동화 외 1건', '책'],
+  statusLabel: { PLACED: '주문 접수', SHIPPED: '배송중', CANCELLED: '취소됨' },
+};
+
+function t2Render() {
+  renderTable($('#t2-orders'),
+    [
+      { key: 'id', label: 'id' },
+      { key: 'customerId', label: 'customer_id' },
+      { key: 'productCount', label: 'product_count' },
+      { key: 'totalAmount', label: 'total' },
+      { key: 'status', label: 'status' },
+    ], t2.orders);
+
+  renderTable($('#t2-orderview'),
+    [
+      { key: 'orderId', label: 'order_id' },
+      { key: 'customerName', label: 'customer_name' },
+      { key: 'productSummary', label: 'products' },
+      { key: 'totalAmount', label: 'total' },
+      { key: 'statusLabel', label: '상태' },
+    ], t2.orderView);
+}
+
+// 시드 데이터 (View는 미리 채워져 있음)
+function t2Seed() {
+  t2.orders = [
+    { id: 100, customerId: 42, productCount: 3, totalAmount: 25000,  status: 'PLACED' },
+    { id: 101, customerId: 43, productCount: 1, totalAmount: 1200000, status: 'SHIPPED' },
+  ];
+  t2.orderView = [
+    { orderId: 100, customerName: '김민수', productSummary: '사과 외 2건', totalAmount: 25000,  statusLabel: '주문 접수' },
+    { orderId: 101, customerName: '박지영', productSummary: '노트북',       totalAmount: 1200000, statusLabel: '배송중' },
+  ];
+  t2.nextId = 102;
+  t2Render();
+}
+t2Seed();
+
+$('#t2-create').addEventListener('click', () => {
+  const customerId = parseInt($('#t2-customer-id').value, 10);
+  const amount     = parseInt($('#t2-amount').value, 10);
+  const count      = parseInt($('#t2-product-count').value, 10);
+
+  log('t2-log', `Command Service: 검증 시작 (customer=${customerId}, amount=${amount}, count=${count})`);
+
+  // 규칙 1: 금액 > 0
+  if (!(amount > 0)) {
+    log('t2-log', '❌ 검증 실패: 금액은 0보다 커야 함', 'error');
+    log('t2-log', '   → orders 테이블에 저장하지 않음. order_view도 영향 없음.', 'muted');
+    return;
+  }
+  // 규칙 2: 상품 1개 이상
+  if (count < 1) {
+    log('t2-log', '❌ 검증 실패: 상품 수는 1개 이상', 'error');
+    return;
+  }
+  // 규칙 3: 중복
+  const last = t2.lastOrderTime[customerId] || 0;
+  if (Date.now() - last < 5000) {
+    log('t2-log', '❌ 검증 실패: 5초 내 중복 주문', 'error');
+    return;
+  }
+  t2.lastOrderTime[customerId] = Date.now();
+
+  // 검증 통과 → orders에 저장 (View는 건드리지 않음)
+  const row = {
+    id: t2.nextId++,
+    customerId,
+    productCount: count,
+    totalAmount: amount,
+    status: 'PLACED',
+    __new: true,
+  };
+  t2.orders.unshift(row);
+  setTimeout(() => { row.__new = false; }, 1500);
+  log('t2-log', `✅ 검증 통과 → orders INSERT (id=${row.id})`, 'success');
+  log('t2-log', '   ⚠️ order_view 는 아직 갱신 안 됨 (Tab 3에서 자동 동기화 다룸)', 'warn');
+  t2Render();
+});
+
+$('#t2-query').addEventListener('click', () => {
+  log('t2-log', 'View Service: order_view 테이블에서 SELECT만 수행', 'success');
+  log('t2-log', `   결과 ${t2.orderView.length} 건 반환 (검증 없음, 빠름)`, 'muted');
+});
+
+/* =========================================================
+ * TAB 3 — 자동 동기화
+ * ========================================================= */
+const t3 = {
+  orders: [],
+  orderView: [],
+  nextId: 200,
+  customers: { 42: '김민수', 43: '박지영', 44: '이수진' },
+};
+
+function t3Render() {
+  renderTable($('#t3-orders'),
+    [
+      { key: 'id', label: 'id' },
+      { key: 'customerId', label: 'customer_id' },
+      { key: 'totalAmount', label: 'total' },
+      { key: 'status', label: 'status' },
+    ], t3.orders);
+  renderTable($('#t3-orderview'),
+    [
+      { key: 'orderId', label: 'order_id' },
+      { key: 'customerName', label: 'customer_name' },
+      { key: 'productSummary', label: 'products' },
+      { key: 'totalAmount', label: 'total' },
+      { key: 'statusLabel', label: '상태' },
+    ], t3.orderView);
+}
+t3Render();
+
+function t3FlyEvent(text, onArrive) {
+  const canvas = $('#t3-events');
+  const bubble = document.createElement('div');
+  bubble.className = 'event-bubble';
+  bubble.textContent = '📨 ' + text;
+  canvas.appendChild(bubble);
+  // 애니메이션 끝나기 직전 onArrive 호출
+  setTimeout(() => {
+    onArrive?.();
+  }, 1300);
+  setTimeout(() => bubble.remove(), 1600);
+}
+
+$('#t3-create').addEventListener('click', () => {
+  const id = t3.nextId++;
+  const customerId = [42, 43, 44][id % 3];
+  const amount = [25000, 88000, 12000][id % 3];
+  const productSummary = ['사과 외 2건', '운동화 외 1건', '책'][id % 3];
+
+  // 1) Command가 orders에 INSERT
+  const row = { id, customerId, totalAmount: amount, status: 'PLACED', __new: true };
+  t3.orders.unshift(row);
+  setTimeout(() => { row.__new = false; }, 1500);
+  log('t3-log', `Command: orders INSERT (id=${id})`, 'success');
+  t3Render();
+
+  // 2) 이벤트 발행 (애니메이션)
+  log('t3-log', `📢 OrderPlacedEvent 발행 (orderId=${id})`, 'event');
+  t3FlyEvent(`OrderPlaced #${id}`, () => {
+    // 3) Projector가 order_view 갱신
+    const viewRow = {
+      orderId: id,
+      customerName: t3.customers[customerId],
+      productSummary,
+      totalAmount: amount,
+      statusLabel: '주문 접수',
+      __new: true,
+    };
+    t3.orderView.unshift(viewRow);
+    setTimeout(() => { viewRow.__new = false; }, 1500);
+    log('t3-log', `🪄 Projector: order_view UPSERT (orderId=${id})`, 'success');
+    t3Render();
+  });
+});
+
+$('#t3-query').addEventListener('click', () => {
+  log('t3-log', `View: order_view 조회 → ${t3.orderView.length}건 반환`, 'muted');
+});
+
+$('#t3-reset').addEventListener('click', () => {
+  t3.orders = [];
+  t3.orderView = [];
+  t3.nextId = 200;
+  $('#t3-log').innerHTML = '';
+  t3Render();
+});
+
+/* =========================================================
+ * TAB 4 — 지연 + 폴링
+ * ========================================================= */
+const t4 = {
+  orders: [],
+  orderView: [],
+  nextId: 300,
+  customers: { 42: '김민수', 43: '박지영', 44: '이수진' },
+  delayMs: 1500,
+  pollIntervalMs: 500,
+  maxPolls: 10,
+};
+
+function t4Render() {
+  renderTable($('#t4-orders'),
+    [
+      { key: 'id', label: 'id' },
+      { key: 'customerId', label: 'customer_id' },
+      { key: 'totalAmount', label: 'total' },
+      { key: 'status', label: 'status' },
+    ], t4.orders);
+  renderTable($('#t4-orderview'),
+    [
+      { key: 'orderId', label: 'order_id' },
+      { key: 'customerName', label: 'customer_name' },
+      { key: 'totalAmount', label: 'total' },
+      { key: 'statusLabel', label: '상태' },
+    ], t4.orderView);
+}
+t4Render();
+
+async function t4CreateOrder() {
+  const id = t4.nextId++;
+  const customerId = [42, 43, 44][id % 3];
+  const amount = [25000, 88000, 12000][id % 3];
+
+  const orderRow = { id, customerId, totalAmount: amount, status: 'PLACED', __new: true };
+  t4.orders.unshift(orderRow);
+  setTimeout(() => { orderRow.__new = false; }, 1500);
+  log('t4-log', `📥 Command: orders INSERT (id=${id})`, 'success');
+  t4Render();
+
+  // 지연 시뮬레이션
+  setTimeout(() => {
+    const viewRow = {
+      orderId: id,
+      customerName: t4.customers[customerId],
+      totalAmount: amount,
+      statusLabel: '주문 접수',
+      __new: true,
+    };
+    t4.orderView.unshift(viewRow);
+    setTimeout(() => { viewRow.__new = false; }, 1500);
+    log('t4-log', `🪄 ${t4.delayMs}ms 후 Projector: order_view UPSERT (orderId=${id})`, 'success');
+    t4Render();
+  }, t4.delayMs);
+
+  return id;
+}
+
+$('#t4-immediate').addEventListener('click', async () => {
+  log('t4-log', '🚀 시나리오: 즉시 조회 (지연 무시)');
+  const id = await t4CreateOrder();
+  // 100ms만 대기 후 조회
+  await sleep(100);
+  const found = t4.orderView.find(v => v.orderId === id);
+  if (found) {
+    log('t4-log', `😲 조회 성공 (지연이 너무 짧았음): ${found.customerName}`, 'success');
+  } else {
+    log('t4-log', `❌ 조회 실패: orderId=${id} 가 order_view에 아직 없음`, 'error');
+    log('t4-log', `   → 사용자: "어? 방금 만들었는데 왜 안 보이지?" 😕`, 'warn');
+  }
+});
+
+$('#t4-polling').addEventListener('click', async () => {
+  log('t4-log', '🔁 시나리오: 폴링 조회 (재시도하며 기다림)');
+  $('#t4-poll-log').innerHTML = '';
+  const id = await t4CreateOrder();
+
+  let attempt = 0;
+  let found = null;
+  while (attempt < t4.maxPolls) {
+    attempt++;
+    await sleep(t4.pollIntervalMs);
+    found = t4.orderView.find(v => v.orderId === id);
+    if (found) {
+      log('t4-poll-log', `시도 ${attempt}회: ✅ 보임! (${found.customerName})`, 'success');
+      log('t4-log', `🎯 폴링 ${attempt}회 만에 조회 성공`, 'success');
+      return;
+    } else {
+      log('t4-poll-log', `시도 ${attempt}회: 아직 안 보임. 잠시 후 재시도...`, 'muted');
+    }
+  }
+  log('t4-poll-log', `❌ 최대 시도 횟수(${t4.maxPolls}회) 초과`, 'error');
+});
+
+$('#t4-reset').addEventListener('click', () => {
+  t4.orders = [];
+  t4.orderView = [];
+  t4.nextId = 300;
+  $('#t4-log').innerHTML = '';
+  $('#t4-poll-log').innerHTML = '';
+  t4Render();
+});
+
+/* =========================================================
+ * TAB 5 — MSA
+ * ========================================================= */
+const t5 = {
+  mode: 'sync',                // 'sync' or 'event'
+  customerServiceDown: false,
+  customers: [
+    { id: 42, name: '김민수' },
+    { id: 43, name: '박지영' },
+  ],
+  products: [
+    { id: 7, name: '후라이드 치킨' },
+    { id: 8, name: '노트북' },
+  ],
+  orders: [
+    { id: 500, customerId: 42, productId: 7, totalAmount: 25000 },
+    { id: 501, customerId: 43, productId: 8, totalAmount: 1200000 },
+  ],
+  orderView: [
+    // 이벤트 복제 모드일 때만 채워짐
+    { orderId: 500, customerId: 42, customerName: '김민수', productId: 7, productName: '후라이드 치킨', totalAmount: 25000 },
+    { orderId: 501, customerId: 43, customerName: '박지영', productId: 8, productName: '노트북',       totalAmount: 1200000 },
+  ],
+};
+
+function t5Render() {
+  renderTable($('#t5-customers'),
+    [
+      { key: 'id', label: 'id' },
+      { key: 'name', label: 'name' },
+    ], t5.customerServiceDown ? [] : t5.customers,
+    t5.customerServiceDown ? '💀 서비스 다운' : '(비어있음)');
+
+  renderTable($('#t5-products'),
+    [
+      { key: 'id', label: 'id' },
+      { key: 'name', label: 'name' },
+    ], t5.products);
+
+  renderTable($('#t5-orders'),
+    [
+      { key: 'id', label: 'id' },
+      { key: 'customerId', label: 'customer_id' },
+      { key: 'productId', label: 'product_id' },
+      { key: 'totalAmount', label: 'total' },
+    ], t5.orders);
+
+  // 모드에 따라 order_view 보임/안 보임 결정
+  if (t5.mode === 'event') {
+    renderTable($('#t5-orderview'),
+      [
+        { key: 'orderId', label: 'order_id' },
+        { key: 'customerName', label: 'customer_name' },
+        { key: 'productName', label: 'product_name' },
+        { key: 'totalAmount', label: 'total' },
+      ], t5.orderView);
+    $('#t5-view-note').textContent = '(이벤트 복제 모드: 이름이 미리 박혀있음)';
+  } else {
+    renderTable($('#t5-orderview'),
+      [{ key: 'msg', label: '메시지' }],
+      [{ msg: '⚠️ 동기 호출 모드 — view 테이블 미사용 (조회 시 다른 서비스 호출)' }]
+    );
+    $('#t5-view-note').textContent = '(동기 호출 모드: 사용 안 함)';
+  }
+
+  // Customer 서비스 박스 시각화
+  const box = $('#t5-customer-box');
+  box.classList.toggle('dead', t5.customerServiceDown);
+  $('#t5-customer-status').textContent = t5.customerServiceDown ? '💀 다운' : '🟢 정상';
+
+  // 모드 버튼
+  $('#t5-mode-sync').classList.toggle('active', t5.mode === 'sync');
+  $('#t5-mode-event').classList.toggle('active', t5.mode === 'event');
+}
+t5Render();
+
+$('#t5-mode-sync').addEventListener('click', () => {
+  t5.mode = 'sync';
+  log('t5-log', '🔄 모드 변경: 동기 호출 모드 (Order 조회 시 Customer/Product Service 호출)', 'warn');
+  t5Render();
+});
+$('#t5-mode-event').addEventListener('click', () => {
+  t5.mode = 'event';
+  log('t5-log', '🔄 모드 변경: 이벤트 복제 모드 (Order Service가 사본 보유)', 'success');
+  t5Render();
+});
+
+$('#t5-kill').addEventListener('click', () => {
+  t5.customerServiceDown = true;
+  log('t5-log', '🔥 Customer Service 다운!', 'error');
+  t5Render();
+});
+$('#t5-revive').addEventListener('click', () => {
+  t5.customerServiceDown = false;
+  log('t5-log', '💚 Customer Service 복구', 'success');
+  t5Render();
+});
+
+$('#t5-query').addEventListener('click', () => {
+  log('t5-log', '🔎 Order Service: 주문 목록 조회 시작');
+  if (t5.mode === 'sync') {
+    log('t5-log', '   → orders 테이블 조회 OK', 'muted');
+    log('t5-log', '   → 각 주문마다 Customer Service 호출 시도...', 'muted');
+    if (t5.customerServiceDown) {
+      log('t5-log', '   ❌ Customer Service 응답 없음 → 조회 실패!', 'error');
+      log('t5-log', '   💥 사용자: "주문 목록이 안 뜨네... 시스템 망가짐?" 😱', 'warn');
+    } else {
+      log('t5-log', `   ✅ Customer Service에서 ${t5.customers.length}건 받음`, 'success');
+      log('t5-log', `   ✅ Product Service에서 ${t5.products.length}건 받음`, 'success');
+      log('t5-log', `   ✅ 응답 조립 완료 (${t5.orders.length}건). 단점: 호출 N+1번 일어남`, 'warn');
+    }
+  } else {
+    // event mode
+    log('t5-log', '   → order_view 테이블에서 한 번에 조회', 'muted');
+    log('t5-log', `   ✅ ${t5.orderView.length}건 즉시 반환. 다른 서비스 호출 0회!`, 'success');
+    if (t5.customerServiceDown) {
+      log('t5-log', '   🛡️ Customer Service 죽었지만 조회는 정상! 장애 격리됨', 'success');
+    }
+  }
+});
+
+$('#t5-rename').addEventListener('click', () => {
+  const customer = t5.customers.find(c => c.id === 42);
+  if (!customer) return;
+  const oldName = customer.name;
+  const newName = customer.name === '김민수' ? '김민지' : '김민수';
+  if (t5.customerServiceDown) {
+    log('t5-log', '❌ Customer Service 다운 상태 — 이름 변경 불가', 'error');
+    return;
+  }
+  customer.name = newName;
+  log('t5-log', `✏️ Customer Service: 고객 42번 이름 변경 ${oldName} → ${newName}`, 'success');
+
+  if (t5.mode === 'event') {
+    // 이벤트 발행 → Order Service의 order_view 갱신
+    log('t5-log', '📢 CustomerRenamedEvent 발행', 'event');
+    setTimeout(() => {
+      t5.orderView.forEach(v => {
+        if (v.customerId === 42) {
+          v.customerName = newName;
+          v.__new = true;
+          setTimeout(() => { v.__new = false; }, 1500);
+        }
+      });
+      log('t5-log', `🪄 Order Service: order_view의 customer_name 자동 갱신`, 'success');
+      t5Render();
+    }, 800);
+  } else {
+    log('t5-log', '   (동기 호출 모드: order_view 없음 — 다음 조회 시 새 이름 반영됨)', 'muted');
+  }
+  t5Render();
+});
+
+$('#t5-reset').addEventListener('click', () => {
+  t5.customerServiceDown = false;
+  t5.customers = [
+    { id: 42, name: '김민수' },
+    { id: 43, name: '박지영' },
+  ];
+  t5.orderView = [
+    { orderId: 500, customerId: 42, customerName: '김민수', productId: 7, productName: '후라이드 치킨', totalAmount: 25000 },
+    { orderId: 501, customerId: 43, customerName: '박지영', productId: 8, productName: '노트북',       totalAmount: 1200000 },
+  ];
+  $('#t5-log').innerHTML = '';
+  t5Render();
+});
+
+/* =========================================================
+ * 초기 렌더
+ * ========================================================= */
+t1Render();
+t2Render();
+t3Render();
+t4Render();
+t5Render();
+
+</script>
+</body>
+</html>

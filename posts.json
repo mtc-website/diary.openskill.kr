@@ -2,9 +2,125 @@
   "categories": [
     "skill",
     "msa",
-    "설치"
+    "설치",
+    "cqrs"
   ],
   "posts": [
+    {
+      "postId": 18,
+      "id": "cqrs-01-crud",
+      "title": "1편. 모든 걸 한 노트에 적기 — CRUD의 한계",
+      "date": "2026-05-26",
+      "categories": [
+        "cqrs"
+      ],
+      "summary": "CRUD의 한계",
+      "filename": "posts/18/cqrs-01-crud.html",
+      "tags": [
+        "cqrs",
+        "msa"
+      ],
+      "engine": "md",
+      "themeInjected": true,
+      "sourcePath": "_src/cqrs-01-crud.md",
+      "originalFilename": "01-tab1-crud.md"
+    },
+    {
+      "postId": 19,
+      "id": "cqrs-02-separation",
+      "title": "2편. 노트를 두 권으로 — Command와 View 분리",
+      "date": "2026-05-26",
+      "categories": [
+        "cqrs"
+      ],
+      "summary": "Command와 View 분리",
+      "filename": "posts/19/cqrs-02-separation.html",
+      "tags": [
+        "cqrs",
+        "msa"
+      ],
+      "engine": "md",
+      "themeInjected": true,
+      "sourcePath": "_src/cqrs-02-separation.md",
+      "originalFilename": "02-tab2-separation.md"
+    },
+    {
+      "postId": 20,
+      "id": "cqrs-03-sync",
+      "title": "3편. 두 노트를 자동으로 맞추기 — 동기화",
+      "date": "2026-05-26",
+      "categories": [
+        "cqrs"
+      ],
+      "summary": "동기화",
+      "filename": "posts/20/cqrs-03-sync.html",
+      "tags": [
+        "cqrs",
+        "msa"
+      ],
+      "engine": "md",
+      "themeInjected": true,
+      "sourcePath": "_src/cqrs-03-sync.md",
+      "originalFilename": "03-tab3-sync.md"
+    },
+    {
+      "postId": 21,
+      "id": "cqrs-04-delay",
+      "title": "4편. 동기화가 늦어지면? — 결과적 일관성과 폴링",
+      "date": "2026-05-26",
+      "categories": [
+        "cqrs"
+      ],
+      "summary": "결과적 일관성과 폴링",
+      "filename": "posts/21/cqrs-04-delay.html",
+      "tags": [
+        "cqrs",
+        "msa"
+      ],
+      "engine": "md",
+      "themeInjected": true,
+      "sourcePath": "_src/cqrs-04-delay.md",
+      "originalFilename": "04-tab4-delay.md"
+    },
+    {
+      "postId": 22,
+      "id": "cqrs-05-msa",
+      "title": "5편. MSA에서는 어떻게? — 여러 서비스 데이터 합치기",
+      "date": "2026-05-26",
+      "categories": [
+        "cqrs"
+      ],
+      "summary": "여러 서비스 데이터 합치기",
+      "filename": "posts/22/cqrs-05-msa.html",
+      "tags": [
+        "cqrs",
+        "msa"
+      ],
+      "engine": "md",
+      "themeInjected": true,
+      "sourcePath": "_src/cqrs-05-msa.md",
+      "originalFilename": "05-tab5-msa.md"
+    },
+    {
+      "postId": 23,
+      "id": "cqrs-simulator",
+      "title": "CQRS 시뮬레이터 — 5개 탭 인터랙티브 학습",
+      "date": "2026-05-26",
+      "categories": [
+        "cqrs"
+      ],
+      "summary": "5개 탭으로 CQRS의 핵심을 체험하는 브라우저 시뮬레이터",
+      "filename": "posts/23/cqrs-simulator.html",
+      "tags": [
+        "cqrs",
+        "msa",
+        "시뮬레이터"
+      ],
+      "engine": "html",
+      "themeInjected": true,
+      "sourcePath": "_src/cqrs-simulator.html",
+      "originalFilename": "cqrs-simulator.html"
+    },
     {
       "id": "tomcat-architecture",
       "title": "아파치 아저씨와 톰캣 주방의 비밀 — 어린이를 위한 웹 서버 모험기",

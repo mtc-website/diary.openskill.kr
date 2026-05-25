@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<!-- ======= Open Skill Diary theme adapter (injected) ======= -->
+<style id="osd-theme-adapter">
+  /* Reserve space for the floating bar — adapter does NOT touch the simulator's
+     own max-width / centering. If the simulator has .container { max-width: ...;
+     margin: 0 auto } it stays centered; if it has none, it stays full-width. */
+  body { padding-top: 56px !important; }
+
+  /* Allow page to grow naturally — many simulators set
+     html, body { height:100%; overflow:hidden } to lock viewport. The adapter
+     overrides this so floating bar is reachable via scroll. */
+  html, body {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+    overflow-y: auto !important;
+  }
+
+  /* Bidirectional inversion: applied only when the source tone differs from
+     the selected blog theme. If they match, the original colors are kept
+     untouched. The wrapper isolates the filter from the floating bar. */
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] body { background: #f7f8fb !important; }
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] body { background: #0c1220 !important; }
+
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper {
+    filter: invert(0.92) hue-rotate(180deg);
+    min-height: 100vh;
+  }
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper img,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper video,
+  html[data-osd-source-theme="dark"][data-osd-theme="light"] #osd-content-wrapper canvas,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper img,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper svg,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper video,
+  html[data-osd-source-theme="light"][data-osd-theme="dark"] #osd-content-wrapper canvas {
+    filter: invert(1) hue-rotate(180deg);
+  }
+
+  /* Floating top bar — fixed, very high z-index, sits above wrapper */
+  #osd-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 2147483647;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 10px 16px;
+    background: rgba(15, 22, 36, 0.85);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    color: #e8eef9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard",
+                 "Noto Sans KR", sans-serif;
+    font-size: 13px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  html[data-osd-theme="light"] #osd-bar {
+    background: rgba(255,255,255,0.92);
+    border-bottom: 1px solid #e3e8ef;
+    color: #1a2332;
+    box-shadow: 0 1px 3px rgba(20,30,50,0.06), 0 4px 16px rgba(20,30,50,0.04);
+  }
+  #osd-bar a, #osd-bar button {
+    color: inherit; background: transparent; border: 1px solid currentColor;
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    text-decoration: none; cursor: pointer;
+    opacity: 0.85; transition: opacity .15s, transform .15s;
+    font-family: inherit;
+  }
+  #osd-bar a:hover, #osd-bar button:hover { opacity: 1; transform: translateY(-1px); }
+  #osd-bar .osd-bar__title { font-weight: 700; letter-spacing: -0.2px; opacity: 0.9;
+    flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  #osd-bar .osd-bar__actions { display: flex; gap: 8px; flex-shrink: 0; }
+  #osd-bar .osd-bar__brand { font-weight: 700; font-size: 13px; opacity: 0.7; flex-shrink: 0; }
+  @media (max-width: 640px) {
+    #osd-bar { padding: 8px 10px; font-size: 12px; }
+    #osd-bar .osd-bar__title { display: none; }
+  }
+</style>
+<script>
+  (function(){
+    document.documentElement.setAttribute('data-osd-source-theme', 'light');
+    try {
+      var t = localStorage.getItem('blog-theme') || 'dark';
+      document.documentElement.setAttribute('data-osd-theme', t);
+    } catch(e){}
+  })();
+</script>
+<!-- ======= /theme adapter ======= -->
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="우리 앱 뒤에서 일어나는 일을 동네 빵집 비유로 풀어쓴 책">
+<title>파일 업로드 빵집 이야기</title>
+<style>
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Pretendard", "Noto Sans KR", sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    line-height: 1.75;
+    padding: 28px 20px 60px;
+  }
+  .post-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    padding: 40px 48px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 4px 24px rgba(0,0,0,0.04);
+  }
+  .post-meta {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .post-cat {
+    display: inline-block;
+    background: #ede9fe;
+    color: #6d28d9;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 10px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+  h1 { font-size: 28px; font-weight: 800; color: #0f172a; margin-bottom: 20px; line-height: 1.35; }
+  h2 { font-size: 20px; font-weight: 700; color: #1e293b; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+  h3 { font-size: 16px; font-weight: 700; color: #334155; margin: 24px 0 8px; }
+  h4 { font-size: 14px; font-weight: 700; color: #475569; margin: 18px 0 6px; }
+  p { margin: 12px 0; }
+  ul, ol { padding-left: 1.5em; margin: 10px 0; }
+  li { margin: 4px 0; }
+  blockquote {
+    border-left: 4px solid #a78bfa;
+    background: #f5f3ff;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 16px 0;
+    color: #4c1d95;
+    font-style: italic;
+  }
+  code {
+    background: #f1f5f9;
+    color: #7c3aed;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "Menlo", "Consolas", monospace;
+    font-size: 0.88em;
+  }
+  pre {
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 18px 20px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 16px 0;
+    line-height: 1.6;
+  }
+  pre code {
+    background: none;
+    color: inherit;
+    padding: 0;
+    font-size: 13px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 14px;
+  }
+  th {
+    background: #f1f5f9;
+    color: #334155;
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 1px solid #e2e8f0;
+    text-align: left;
+  }
+  td {
+    padding: 9px 14px;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  a { color: #2563eb; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: #0f172a; }
+  hr { border: none; border-top: 2px solid #e2e8f0; margin: 32px 0; }
+  .post-date { font-size: 13px; color: #94a3b8; }
+  @media (max-width: 640px) {
+    .post-wrap { padding: 24px 20px; }
+    h1 { font-size: 22px; }
+    h2 { font-size: 17px; }
+  }
+
+</style>
+</head>
+<body>
+<!-- ======= OSD floating bar (injected) ======= -->
+<div id="osd-bar" role="navigation" aria-label="블로그 네비게이션">
+  <a href="../../index.html" class="osd-bar__brand" title="블로그 홈">◆ Diary</a>
+  <div class="osd-bar__title">파일 업로드 빵집 이야기</div>
+  <div class="osd-bar__actions">
+    <a href="../../index.html">← 목록</a>
+    <button type="button" id="osd-theme-toggle" aria-label="테마 전환">테마</button>
+  </div>
+</div>
+<!-- ======= /OSD floating bar ======= -->
+
+<script>
+  // Wrap body content so the light-mode filter applies only to wrapper, not to floating bar
+  (function(){
+    function wrap(){
+      var bar = document.getElementById('osd-bar');
+      var wrapper = document.createElement('div');
+      wrapper.id = 'osd-content-wrapper';
+      wrapper.style.cssText = 'transition: filter .25s;';
+      var nodes = Array.prototype.slice.call(document.body.childNodes);
+      nodes.forEach(function(n){ if (n === bar) return; wrapper.appendChild(n); });
+      document.body.appendChild(wrapper);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', wrap, { once: true });
+    } else { wrap(); }
+  })();
+</script>
+
+<script>
+  (function(){
+    var btn = document.getElementById('osd-theme-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      var cur = document.documentElement.getAttribute('data-osd-theme') || 'dark';
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-osd-theme', next);
+      try { localStorage.setItem('blog-theme', next); } catch(e){}
+    });
+  })();
+</script>
+
+<h1>4편. 동기화가 늦어지면? — 결과적 일관성과 폴링</h1>
+<blockquote>
+<p><strong>시뮬레이터 Tab 4와 함께 보세요.</strong>
+CQRS의 가장 큰 약점, 그리고 해결책을 다룹니다.</p>
+</blockquote>
+<hr />
+<h2 id="_1">📦 비유로 시작하기 — "택배 보내고 친구한테 도착했냐 물어보기"</h2>
+<p>여러분이 친구한테 택배를 보냈습니다.</p>
+<ul>
+<li><strong>오후 2시</strong>: 택배 부침</li>
+<li>친구한테 카톡: "오후 2시 5분에 도착할 거야!"</li>
+</ul>
+<p>오후 2시 5분, 친구한테 물어봄:</p>
+<blockquote>
+<p>"도착했어?"</p>
+</blockquote>
+<p>친구: "아직."</p>
+<p>5초 뒤 다시 물어봄:</p>
+<blockquote>
+<p>"도착했어?"</p>
+</blockquote>
+<p>친구: "아직."</p>
+<p>또 5초 뒤:</p>
+<blockquote>
+<p>"도착했어?"</p>
+</blockquote>
+<p>친구: "<strong>왔다!</strong> 🎉"</p>
+<p>이게 바로 <strong>폴링(Polling)</strong> 입니다.
+"도착할 때까지 계속 확인하기."</p>
+<hr />
+<h2 id="_2">🎯 우리 시스템에 일어나는 일</h2>
+<p>3편에서 배운 자동 동기화는 <strong>즉시는 아닙니다</strong>. 약간의 시간이 걸려요.</p>
+<div class="codehilite"><pre><span></span><code><span class="k">[사용자]                                          [시스템]</span>
+<span class="w">   </span><span class="na">│                                                 │</span>
+<span class="w">   </span><span class="na">├─ 오후 2</span><span class="o">:</span><span class="s">00:00.000  &quot;주문 생성&quot; 클릭            │</span>
+<span class="w">   </span><span class="na">│                          ─────────────────▶  orders 테이블 저장</span>
+<span class="w">   </span><span class="na">│                                                 │  📨 이벤트 발행</span>
+<span class="w">   </span><span class="na">│                                                 │     ↓</span>
+<span class="w">   </span><span class="na">│                                                 │  Projector 처리 중...</span>
+<span class="w">   </span><span class="na">│                                                 │  (약 0.5초 걸림)</span>
+<span class="w">   </span><span class="na">│                                                 │     ↓</span>
+<span class="w">   </span><span class="na">├─ 오후 2</span><span class="o">:</span><span class="s">00:00.100 &quot;주문 목록&quot; 클릭             │</span>
+<span class="w">   </span><span class="na">│                          ─────────────────▶  order_view 테이블</span>
+<span class="w">   </span><span class="na">│                          ◀── 빈 목록 응답!    │  (아직 안 들어감)</span>
+<span class="w">   </span><span class="na">│ 어??                                            │</span>
+<span class="w">   </span><span class="na">│                                                 │  ✓ view 저장 완료</span>
+<span class="w">   </span><span class="na">├─ 오후 2</span><span class="o">:</span><span class="s">00:00.500 다시 클릭                    │</span>
+<span class="w">   </span><span class="na">│                          ─────────────────▶  order_view 테이블</span>
+<span class="w">   </span><span class="na">│                          ◀── 보임!            │  ✓ 있음</span>
+<span class="w">   </span><span class="na">▼                                                 ▼</span>
+</code></pre></div>
+
+<p><strong>"방금 만들었는데 왜 안 보이지?"</strong> 라는 학생들의 단골 의문이 바로 이거예요.</p>
+<hr />
+<h2 id="_3">🧐 왜 이런 일이 벌어지나?</h2>
+<p>회계 직원과 보고서 직원 비유로 돌아가면:</p>
+<ul>
+<li>회계 직원이 영수증 적음 (즉시 완료)</li>
+<li>종 울림 (이벤트)</li>
+<li>보고서 직원이 들음 → 자기 보고서에 옮겨 적는 데 몇 초 걸림 ⏱️</li>
+<li>그 사이에 사장님이 "오늘 매출 보고서 줘봐" 하면 → <strong>방금 거 빠진 보고서</strong> 줌</li>
+</ul>
+<p>이게 정상입니다. 결국 반영은 됩니다. 단지 <strong>약간 늦게</strong> 반영될 뿐.</p>
+<p>이걸 어려운 말로 <strong>결과적 일관성(Eventual Consistency)</strong> 이라고 합니다.
+- Eventual = "결국엔"
+- Consistency = "맞아진다"
+- 결국엔 맞아지지만, 잠깐은 안 맞을 수 있다.</p>
+<hr />
+<h2 id="polling">🛠️ 해결책 — 폴링 (Polling)</h2>
+<p>"안 보이면 잠깐 기다렸다가 다시 물어보자."</p>
+<h3 id="javascript">클라이언트 코드 (JavaScript)</h3>
+<div class="codehilite"><pre><span></span><code><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">pollUntilVisible</span><span class="p">(</span><span class="nx">orderId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">let</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">10</span><span class="p">;</span><span class="w"> </span><span class="nx">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">            </span><span class="c1">// 최대 10번 시도</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">order</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`/orders/</span><span class="si">${</span><span class="nx">orderId</span><span class="si">}</span><span class="sb">`</span><span class="p">).</span><span class="nx">then</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">json</span><span class="p">());</span>
+
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">&quot;✓ 보임!&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="nx">order</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`아직 안 보임. </span><span class="si">${</span><span class="nx">i</span><span class="o">+</span><span class="mf">1</span><span class="si">}</span><span class="sb">번째 재시도...`</span><span class="p">);</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nx">sleep</span><span class="p">(</span><span class="mf">500</span><span class="p">);</span><span class="w">                      </span><span class="c1">// 0.5초 기다림</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">&quot;끝까지 안 보임&quot;</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="_4">흐름</h3>
+<div class="codehilite"><pre><span></span><code>주문 생성
+   ↓
+[조회] → 안 보임 (대기 0.5초)
+   ↓
+[조회] → 안 보임 (대기 0.5초)
+   ↓
+[조회] → 보임! ✓
+</code></pre></div>
+
+<p>대부분 1~3번 안에 보입니다. 사용자는 거의 못 느낌.</p>
+<hr />
+<h2 id="_5">🤓 폴링이 좋은 점 / 안 좋은 점</h2>
+<table>
+<thead>
+<tr>
+<th>좋은 점</th>
+<th>안 좋은 점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>구현이 쉬움</td>
+<td>약간의 트래픽 발생 (재시도)</td>
+</tr>
+<tr>
+<td>사용자가 거의 못 느낌</td>
+<td>매우 늦게 동기화되면 사용자가 기다림 인지</td>
+</tr>
+<tr>
+<td>서버 변경 없이 클라이언트만 수정 가능</td>
+<td>무한 재시도 막을 장치 필요</td>
+</tr>
+<tr>
+<td>안정적</td>
+<td>진짜 빠른 응답이 필요한 화면엔 부적합</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_6">💡 다른 해결책들 (참고용 — 시뮬레이터에선 폴링만)</h2>
+<p>폴링이 제일 흔하지만 다른 방법도 있습니다:</p>
+<h3 id="1-optimistic-ui-ui">1. Optimistic UI (낙관적 UI)</h3>
+<p>주문 보내자마자 <strong>응답 안 와도 미리 화면에 그려두기</strong>.
+- 친구한테 택배 부치자마자 "🎉 도착!" 미리 표시
+- 진짜 도착 안 하면 나중에 취소 처리</p>
+<h3 id="2-websocket-sse">2. WebSocket / SSE (실시간 푸시)</h3>
+<p>서버가 "이제 보임!"이라고 직접 알려줌.
+- 친구가 도착하자마자 "도착!" 카톡 받음
+- 폴링 필요 없음. 단지 구현 복잡.</p>
+<h3 id="3-command-cqrs">3. Command 측에서 직접 조회 (CQRS 부분 깨기)</h3>
+<p>이 화면만 예외로 orders 테이블에서 직접 조회.
+- "급한 영수증은 회계장부 직접 보기"
+- 빠르지만 CQRS 장점 일부 포기</p>
+<p>→ 시뮬레이터에서는 <strong>폴링 하나만</strong> 보여줍니다 (가장 흔하고 단순).</p>
+<hr />
+<h2 id="tab-4">📺 시뮬레이터 Tab 4에서 보실 것</h2>
+<p>화면 구성:</p>
+<div class="codehilite"><pre><span></span><code>┌─ 컨트롤 ──────────┐
+│ [주문 생성]       │
+│ [즉시 조회] (실패)│
+│ [폴링 조회] (성공)│
+└───────────────────┘
+
+┌─ 진행 상태 ──────┐
+│ ⏱️ 0.0s 주문 추가│
+│ ⏱️ 0.0s 즉시조회 │
+│           → 빈응답 │
+│ ⏱️ 0.5s view 갱신 │
+│ ⏱️ 0.5s 다시조회 │
+│           → 성공! │
+└──────────────────┘
+
+┌─ 폴링 로그 ──────────┐
+│ 1회 시도: 안 보임... │
+│ 2회 시도: 보임! ✓    │
+└──────────────────────┘
+</code></pre></div>
+
+<h3 id="_7">시연 시나리오</h3>
+<ol>
+<li><strong>"주문 생성 + 즉시 조회"</strong> 버튼</li>
+<li>주문 생성됨</li>
+<li>100ms 후 조회 → <strong>빈 응답</strong> (충격!)</li>
+<li>학생: "어? 왜 없지?"</li>
+<li>
+<p>0.5초 뒤 view에 반영됨</p>
+</li>
+<li>
+<p><strong>"폴링 조회"</strong> 버튼</p>
+</li>
+<li>주문 생성 후 폴링 시작</li>
+<li>1회: 안 보임</li>
+<li>2회: 보임!</li>
+<li>
+<p>"✓ 결국엔 보였다" 라는 감각을 익힘</p>
+</li>
+<li>
+<p><strong>시각화</strong>: 폴링이 N번 시도하는 게 카운터로 보임</p>
+</li>
+</ol>
+<hr />
+<h2 id="faq">🧒 초보자 FAQ</h2>
+<h3 id="q-cqrs">Q. 그럼 CQRS는 항상 늦게 보이는 단점이 있는 건가요?</h3>
+<p><strong>네.</strong> 단점입니다. 대신 얻는 게 큽니다:
+- 조회 매우 빠름
+- 쓰기·읽기 독립 스케일링
+- 화면별 최적화 자유</p>
+<p>"속도 vs 즉시성"의 트레이드오프예요.</p>
+<h3 id="q">Q. 늦게 보이면 사용자가 화내지 않나요?</h3>
+<p>대부분 안 화냅니다. 1~2초 지연은:
+- 인스타 좋아요 누르고 새로고침 → 카운트 늦게 반영
+- 페이스북 글 올림 → 친구한테 1~2초 뒤 보임
+- 카카오톡 메시지 → 약간 늦게 도착</p>
+<p><strong>이미 모두가 익숙한 패턴</strong>입니다. 신경 안 써요.</p>
+<p>문제 되는 경우:
+- 결제하자마자 "결제 내역 확인" → 안 보이면 패닉
+- 이런 화면은 다른 방식으로 처리 (위 "다른 해결책" 3번)</p>
+<h3 id="q_1">Q. 폴링이 영원히 안 끝나면 어떡해요?</h3>
+<p><strong>최대 시도 횟수 제한</strong>을 둡니다 (예: 10회). 그래도 안 보이면:
+- 에러 알림: "잠시 후 다시 시도해주세요"
+- 또는 강제로 Command 측에서 조회 (예외 처리)</p>
+<h3 id="q_2">Q. 폴링이 서버에 부담 주지 않나요?</h3>
+<p>각 사용자가 보내는 폴링은 보통 1~3번이라 큰 부담은 아닙니다.
+<strong>문제는 사용자 수가 많을 때</strong> — 그땐 WebSocket으로 바꾸는 게 좋습니다.</p>
+<h3 id="q-db-cqrs">Q. 이거 안 만들고 그냥 같은 DB 쓰면 안 돼요? (CQRS 안 하기)</h3>
+<p><strong>됩니다.</strong> 그게 작은 시스템에선 정답이에요.
+CQRS는 "조회 부하가 크고, 화면 패턴이 다양한 큰 시스템"에서 진가가 나옵니다.
+오버엔지니어링 조심!</p>
+<hr />
+<h2 id="_8">한 줄 정리</h2>
+<blockquote>
+<p><strong>"CQRS는 약간 늦게 보이는 게 단점이다. 클라이언트가 폴링으로 기다리면 해결된다."</strong></p>
+</blockquote>
+<p>다음 → <a href="../22/cqrs-05-msa.html">5편. MSA에서는 어떻게? — 여러 서비스 데이터 합치기</a></p>
+</div>
+</body>
+</html>
