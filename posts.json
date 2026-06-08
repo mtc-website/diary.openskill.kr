@@ -1,9 +1,10 @@
 {
   "categories": [
+    "cqrs",
     "skill",
     "msa",
     "설치",
-    "cqrs"
+    "배포"
   ],
   "posts": [
     {
@@ -370,6 +371,31 @@
       "themeInjected": true,
       "sourcePath": "_src/file-upload-bakery-story.md",
       "originalFilename": "파일업로드_빵집_이야기.md"
+    },
+    {
+      "postId": 24,
+      "id": "deploy-book",
+      "title": "배포, 처음부터 끝까지 — 교재",
+      "date": "2026-06-08",
+      "categories": [
+        "배포"
+      ],
+      "summary": "로컬에서 개발하던 당신이 서비스를 세상에 올리기까지 — 강사 없이 혼자 읽어도 이해되는 배포 입문 교재. EC2 수동 배포·Railway·CI/CD 파이프라인 인터랙티브 시뮬레이터 포함.",
+      "filename": "posts/24/deploy-book.html",
+      "tags": [
+        "배포",
+        "EC2",
+        "CI/CD",
+        "Railway",
+        "Docker",
+        "파이프라인",
+        "시뮬레이터"
+      ],
+      "engine": "html",
+      "themeInjected": true,
+      "sourcePath": "_src/deploy-book.html",
+      "originalFilename": "index.html",
+      "fit": "native"
     }
   ]
 }
